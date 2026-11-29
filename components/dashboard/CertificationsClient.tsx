@@ -7,6 +7,7 @@ import type { Certification } from '@/lib/types'
 import { blankToNull } from '@/lib/categories'
 import { confirmDelete, CvToggle, EmptyState, Field, FormActions, Modal, RowActions, ShowInCvCheckbox } from './fields'
 import { formatMonth } from '@/lib/skills'
+import { firstUnsafeUrl, safeHref } from '@/lib/safeUrl'
 import { useSupabase } from './useCvAi'
 
 interface Props { initialCertifications: Certification[]; userId: string }
@@ -37,10 +38,12 @@ export default function CertificationsClient({ initialCertifications, userId }: 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     if (saving) return
+    const urlError = firstUnsafeUrl({ 'Credential URL': form.credential_url })
+    if (urlError) return toast.error(urlError)
     setSaving(true)
     try {
       const payload = {
-        ...blankToNull({ name: form.name.trim(), issuer: form.issuer.trim(), issue_date: form.issue_date, credential_url: form.credential_url.trim() }),
+        ...blankToNull({ name: form.name.trim(), issuer: form.issuer.trim(), issue_date: form.issue_date, credential_url: safeHref(form.credential_url) ?? '' }),
         show_in_cv: form.show_in_cv, user_id: userId,
       }
       if (editing) {
@@ -118,8 +121,8 @@ export default function CertificationsClient({ initialCertifications, userId }: 
                 <p className="text-sm text-black/60">
                   {[row.issuer, formatMonth(row.issue_date)].filter(Boolean).join(' · ')}
                 </p>
-                {row.credential_url && (
-                  <a href={row.credential_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-violet-700 hover:underline">
+                {safeHref(row.credential_url) && (
+                  <a href={safeHref(row.credential_url)!} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-violet-700 hover:underline">
                     View credential <ExternalLink className="h-3 w-3" />
                   </a>
                 )}

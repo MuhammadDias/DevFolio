@@ -105,7 +105,7 @@ export default function RegisterPage() {
     if (provider === 'facebook') setFacebookLoading(true)
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${location.origin}/auth/callback?next=/dashboard?welcome=1` },
+      options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent('/dashboard?welcome=1')}` },
     })
     if (oauthError) {
       setError(oauthError.message)

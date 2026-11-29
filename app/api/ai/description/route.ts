@@ -1,11 +1,11 @@
 // app/api/ai/description/route.ts
 // POST { github_url } -> { description }  (project description from the repo README)
-import { chatCompletion, errorResponse, parseGithubRepo, readRepository, requireUser } from '@/lib/ai/server'
+import { chatCompletion, errorResponse, parseGithubRepo, readRepository, readJsonBody, requireAiUser } from '@/lib/ai/server'
 
 export async function POST(request: Request) {
   try {
-    await requireUser()
-    const body = await request.json().catch(() => ({}))
+    await requireAiUser(request)
+    const body = await readJsonBody(request)
     const { owner, repo } = parseGithubRepo(body?.github_url)
     const documentation = (await readRepository(owner, repo)).slice(0, 2000)
     const language = body?.language === 'en' ? 'en' : 'id'

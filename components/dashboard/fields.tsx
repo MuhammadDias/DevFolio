@@ -134,7 +134,7 @@ export function ImagePicker({
         <span className="min-w-0 flex-1 truncate">{file ? file.name : shown ? 'Click to replace image' : 'Click to upload (max 5 MB)'}</span>
         <input
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
           className="sr-only"
           onChange={(event) => {
             const picked = event.target.files?.[0] || null

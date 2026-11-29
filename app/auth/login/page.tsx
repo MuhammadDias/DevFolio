@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { safeRedirectPath } from '@/lib/safeUrl'
 
 function GoogleIcon() {
   return (
@@ -47,7 +48,8 @@ function EyeOffIcon({ className }: { className?: string }) {
 function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
-  const redirectTo = params.get('redirectTo') ?? '/dashboard'
+  // Same-site paths only (prevents open redirects via ?redirectTo=https://evil.com).
+  const redirectTo = safeRedirectPath(params.get('redirectTo'))
   const supabase = createClient()
 
   const [form, setForm]   = useState({ email: '', password: '' })
@@ -81,7 +83,7 @@ function LoginForm() {
     setGoogleLoading(true)
     await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${location.origin}/auth/callback?next=${redirectTo}` },
+      options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}` },
     })
   }
 
@@ -89,7 +91,7 @@ function LoginForm() {
     setFacebookLoading(true)
     await supabase.auth.signInWithOAuth({
       provider: 'facebook',
-      options: { redirectTo: `${location.origin}/auth/callback?next=${redirectTo}` },
+      options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(redirectTo)}` },
     })
   }
 

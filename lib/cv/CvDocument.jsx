@@ -45,8 +45,11 @@ const styles = StyleSheet.create({
   lineLabel: { fontFamily: 'Helvetica-Bold' },
 });
 
+/** Only web, mail and phone links become clickable in the PDF (no javascript: actions). */
+const isSafeLink = (href) => typeof href === 'string' && /^(https?:\/\/|mailto:|tel:)/i.test(href);
+
 const ContactItem = ({ item }) =>
-  item.href ? (
+  isSafeLink(item.href) ? (
     <Link src={item.href} style={styles.link}>
       {item.text}
     </Link>

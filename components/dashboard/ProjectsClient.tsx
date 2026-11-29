@@ -6,6 +6,7 @@ import { FolderOpen, Sparkles } from 'lucide-react'
 import type { PortfolioItem } from '@/lib/types'
 import { blankToNull, hasCategory, isGithubRepoUrl, splitCategories, uniqueCategories } from '@/lib/categories'
 import { uploadImage } from '@/lib/upload'
+import { firstUnsafeUrl, safeHref, safeImageSrc } from '@/lib/safeUrl'
 import { aiRecord, cvTextState, linesToBullets, projectRequest, toBulletList } from '@/lib/cv/cvAi'
 import { MAX_CV_TITLE_LENGTH } from '@/lib/cv/cvModel'
 import {
@@ -90,6 +91,8 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     if (saving) return
+    const urlError = firstUnsafeUrl({ 'Live URL': form.project_url, 'GitHub URL': form.github_url, 'Image': form.image_url })
+    if (urlError) return toast.error(urlError)
     setSaving(true)
     try {
       let imageUrl = form.image_url
@@ -101,7 +104,7 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
       const payload = {
         ...blankToNull({
           title: form.title.trim(), category: form.category, description: form.description.trim(),
-          image_url: imageUrl, project_url: form.project_url.trim(), github_url: form.github_url.trim(),
+          image_url: safeImageSrc(imageUrl) ?? '', project_url: safeHref(form.project_url) ?? '', github_url: safeHref(form.github_url) ?? '',
           cv_title: form.cv_title.trim(), role: form.role.trim(), role_notes: form.role_notes.trim(), cv_summary: form.cv_summary.trim(),
         }),
         user_id: userId,
@@ -194,7 +197,7 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
               </div>
               <textarea name="description" value={form.description} onChange={handleChange} className="input-dark resize-y" rows={4} aria-label="Description" />
             </div>
-            <ImagePicker label="Thumbnail" file={imageFile} currentUrl={form.image_url || null} onChange={setImageFile} onClear={() => patch({ image_url: '' })} />
+            <ImagePicker label="Thumbnail" file={imageFile} currentUrl={safeImageSrc(form.image_url)} onChange={setImageFile} onClear={() => patch({ image_url: '' })} />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Live URL">
                 <input name="project_url" type="url" value={form.project_url} onChange={handleChange} className="input-dark" placeholder="https://…" />
@@ -253,7 +256,7 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
           {visible.map((p) => (
             <div key={p.id} className="card-dark flex items-start gap-4">
               <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/10">
-                {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <FolderOpen className="h-6 w-6 text-black/40" />}
+                {safeImageSrc(p.image_url) ? <img src={safeImageSrc(p.image_url)!} alt="" className="h-full w-full object-cover" /> : <FolderOpen className="h-6 w-6 text-black/40" />}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
 import { uploadImage } from '@/lib/upload'
+import { firstUnsafeUrl, safeImageSrc } from '@/lib/safeUrl'
 import type { Profile } from '@/lib/types'
 import { ImagePicker } from './fields'
 
@@ -36,6 +37,8 @@ export default function ProfileForm({ profile }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    const urlError = firstUnsafeUrl({ Website: form.website })
+    if (urlError) { setStatus('error'); setMessage(urlError); return }
     setStatus('saving')
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -50,7 +53,7 @@ export default function ProfileForm({ profile }: Props) {
       const parsedLng = form.map_lng.trim() === '' ? null : Number(form.map_lng)
       const payload = {
         ...form,
-        avatar_url: avatarUrl || null,
+        avatar_url: safeImageSrc(avatarUrl),
         map_lat: Number.isFinite(parsedLat as number) ? parsedLat : null,
         map_lng: Number.isFinite(parsedLng as number) ? parsedLng : null,
       }
@@ -84,7 +87,7 @@ export default function ProfileForm({ profile }: Props) {
         label="Profile picture"
         round
         file={avatarFile}
-        currentUrl={form.avatar_url || null}
+        currentUrl={safeImageSrc(form.avatar_url)}
         onChange={setAvatarFile}
         onClear={() => setForm(prev => ({ ...prev, avatar_url: '' }))}
       />

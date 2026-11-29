@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { safeImageSrc } from '@/lib/safeUrl'
 import { Award, Briefcase, ExternalLink, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
 
 interface Props {
@@ -84,8 +85,8 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
         <div className="flex items-center gap-2.5 px-2 py-2">
           {/* Avatar */}
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-xs font-bold text-white flex-shrink-0 overflow-hidden">
-            {avatarUrl
-              ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+            {safeImageSrc(avatarUrl)
+              ? <img src={safeImageSrc(avatarUrl)!} alt="" className="w-full h-full object-cover" />
               : (fullName?.[0] ?? username?.[0] ?? '?').toUpperCase()
             }
           </div>

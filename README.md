@@ -113,12 +113,26 @@ portfolio-platform/
 3.  **Setup Environment Variables**:
     Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda. Isi `OPENROUTER_API_KEY` untuk mengaktifkan fitur AI (opsional).
 4.  **Jalankan migration database** (Supabase Dashboard → SQL Editor), berurutan:
-    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`.
+    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`.
     Migration 003 membuat tabel education, certifications, CV, bucket storage `portfolio`, dan mengonversi level skill lama (1–5) ke 0–100.
 5.  **Run development server**:
     ```bash
     npm run dev
     ```
+
+---
+
+## 🔐 Keamanan
+
+- **Akses data**: Row Level Security di semua tabel (baca publik, tulis hanya pemilik); file upload hanya ke folder `<user_id>/` di bucket `portfolio`.
+- **Link buatan user** hanya dirender jika `http(s)` (`lib/safeUrl.ts`), dan database menolak skema `javascript:`/`data:` (migration 004).
+- **Redirect** setelah login/OAuth hanya ke path internal (`safeRedirectPath`).
+- **API AI**: wajib login, cek Origin, batas ukuran body, rate limit per user/IP (`AI_RATE_LIMIT_PER_HOUR`, in-memory untuk satu proses PM2).
+- **Header**: CSP (frame-ancestors, object-src, base-uri, form-action), X-Frame-Options, nosniff, HSTS, Referrer-Policy, Permissions-Policy.
+- **Session**: cookie Supabase `SameSite=Lax`, `Secure` otomatis di HTTPS.
+- **Test**: `npm test` (helper keamanan). Jalankan `npm audit` secara berkala.
+
+Pengaturan yang harus dilakukan di Supabase Dashboard (bukan di kode): rate limit & CAPTCHA Auth, panjang minimal password (≥ 8), dan Site URL/Redirect URLs ke domain sendiri.
 
 ---
 

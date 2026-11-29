@@ -1,6 +1,7 @@
 // lib/ai/server.ts — server only.
 // OpenAI-compatible chat completion (OpenRouter by default) + GitHub README reader.
 import { createClient } from '@/lib/supabase/server'
+import { clientIp, rateLimit } from '@/lib/rateLimit'
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 const REQUEST_TIMEOUT_MS = 30000
@@ -18,8 +19,55 @@ const env = (name: string, fallback = '') => (process.env[name] || fallback).rep
 const httpFetch = (url: string, options: RequestInit = {}) =>
   fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: 'no-store' })
 
-/** Only signed-in users may spend AI credits. Optional allow-list: AI_ALLOWED_EMAILS=a@x.com,b@y.com */
-export async function requireUser() {
+const MAX_BODY_BYTES = 32 * 1024
+
+const intEnv = (name: string, fallback: number) => {
+  const value = Number.parseInt(env(name), 10)
+  return Number.isFinite(value) && value > 0 ? value : fallback
+}
+
+/**
+ * Rejects cross-site requests (defence in depth on top of SameSite cookies):
+ * when the browser sends an Origin header it must match the host serving the API.
+ */
+export function assertSameOrigin(request: Request) {
+  const origin = request.headers.get('origin')
+  if (!origin) return
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').split(',')[0].trim().toLowerCase()
+  let originHost = ''
+  try {
+    originHost = new URL(origin).host.toLowerCase()
+  } catch {
+    throw new HttpError(403, 'Cross-site request blocked')
+  }
+  if (!host || originHost !== host) throw new HttpError(403, 'Cross-site request blocked')
+}
+
+/** Parses a JSON body of at most MAX_BODY_BYTES. */
+export async function readJsonBody(request: Request): Promise<any> {
+  const declared = Number(request.headers.get('content-length') || 0)
+  if (declared > MAX_BODY_BYTES) throw new HttpError(413, 'Request is too large')
+  const text = await request.text()
+  if (text.length > MAX_BODY_BYTES) throw new HttpError(413, 'Request is too large')
+  if (!text) return {}
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new HttpError(400, 'Invalid JSON')
+  }
+}
+
+/**
+ * Only signed-in users may spend AI credits, within a rate limit.
+ * Optional allow-list: AI_ALLOWED_EMAILS=a@x.com,b@y.com
+ * Limits (per user, per hour): AI_RATE_LIMIT_PER_HOUR (default 60); per IP: 3x that.
+ */
+export async function requireAiUser(request: Request) {
+  assertSameOrigin(request)
+
+  const ipLimit = rateLimit(`ai:ip:${clientIp(request)}`, intEnv('AI_RATE_LIMIT_PER_HOUR', 60) * 3, 60 * 60 * 1000)
+  if (!ipLimit.ok) throw new HttpError(429, `Too many AI requests, try again in ${Math.ceil(ipLimit.retryAfter / 60)} min`)
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new HttpError(401, 'Login required')
@@ -31,6 +79,10 @@ export async function requireUser() {
   if (allowed.length && !allowed.includes(String(user.email || '').toLowerCase())) {
     throw new HttpError(403, 'AI features are not enabled for this account')
   }
+
+  const burst = rateLimit(`ai:user-min:${user.id}`, 10, 60 * 1000)
+  const hourly = burst.ok ? rateLimit(`ai:user:${user.id}`, intEnv('AI_RATE_LIMIT_PER_HOUR', 60), 60 * 60 * 1000) : burst
+  if (!hourly.ok) throw new HttpError(429, `Too many AI requests, try again in ${Math.max(1, Math.ceil(hourly.retryAfter / 60))} min`)
   return user
 }
 
@@ -62,7 +114,7 @@ export async function readRepository(owner: string, repo: string) {
 
   const readmeRes = await httpFetch(`${base}/readme`, { headers: { ...headers, Accept: 'application/vnd.github.v3.raw' } })
   if (readmeRes.ok) {
-    const readme = await readmeRes.text()
+    const readme = (await readmeRes.text()).slice(0, 20000)
     if (readme && readme.trim().length >= 20) return readme
   }
 

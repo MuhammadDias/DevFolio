@@ -24,14 +24,17 @@ export type BuiltCv = {
   variant: { id: string; name: string; slug: string } | null
 }
 
+/** Second line of defence: only web, mail and phone links reach the DOM. */
+const linkHref = (href?: string) => (href && /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : undefined)
+
 function ContactList({ items }: { items: Link[] }) {
   return (
     <div className="cv-contact">
       <ul>
         {items.map((item, index) => (
           <li key={`${item.text}-${index}`}>
-            {item.href ? (
-              <a href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
+            {linkHref(item.href) ? (
+              <a href={linkHref(item.href)} target={item.href!.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
                 {item.text}
               </a>
             ) : (
@@ -55,11 +58,11 @@ function CvEntry({ entry }: { entry: Entry }) {
         <p className="cv-subtitle">
           {entry.subtitle}
           {entry.subtitle && entry.link && <span className="cv-sep"> | </span>}
-          {entry.link && (
-            <a href={entry.link.href} target="_blank" rel="noreferrer">
+          {entry.link && (linkHref(entry.link.href) ? (
+            <a href={linkHref(entry.link.href)} target="_blank" rel="noopener noreferrer">
               {entry.link.text}
             </a>
-          )}
+          ) : entry.link.text)}
         </p>
       )}
       {entry.summary && <p className="cv-entry-summary">{entry.summary}</p>}

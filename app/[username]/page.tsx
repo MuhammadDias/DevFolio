@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { formatMonth, levelLabel } from '@/lib/skills';
+import { safeHref, safeImageSrc, socialHref } from '@/lib/safeUrl';
 import {
   Globe,
   Star,
@@ -140,6 +141,10 @@ export default async function PublicPortfolioPage({ params }: Props) {
   const data = await getPortfolioData(username);
   if (!data) notFound();
   const { profile, projects, experiences, skills, education, certifications } = data;
+  const websiteHref = safeHref(profile.website);
+  const githubHref = socialHref(profile.github, 'https://github.com/');
+  const linkedinHref = socialHref(profile.linkedin, 'https://linkedin.com/in/');
+  const avatarSrc = safeImageSrc(profile.avatar_url);
   const hasJourney = experiences.length > 0 || education.length > 0 || certifications.length > 0;
 
   const skillGroups = groupBy(skills, 'category');
@@ -226,28 +231,28 @@ export default async function PublicPortfolioPage({ params }: Props) {
                   >
                     View Projects <ArrowUpRight className="h-4 w-4" />
                   </a>
-                  {profile.website && (
-                    <a href={profile.website} target="_blank" rel="noopener" className="hover:text-violet-700">
+                  {websiteHref && (
+                    <a href={websiteHref} target="_blank" rel="noopener noreferrer" className="hover:text-violet-700">
                       <Globe className="mr-1 inline h-4 w-4" />
                       Website
                     </a>
                   )}
-                  {profile.github && (
+                  {githubHref && (
                     <a
-                      href={`https://github.com/${profile.github}`}
+                      href={githubHref}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       className="hover:text-violet-700"
                     >
                       <GitHubIcon className="mr-1 inline h-4 w-4" />
                       Github
                     </a>
                   )}
-                  {profile.linkedin && (
+                  {linkedinHref && (
                     <a
-                      href={`https://linkedin.com/in/${profile.linkedin}`}
+                      href={linkedinHref}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       className="hover:text-violet-700"
                     >
                       <LinkedInIcon className="mr-1 inline h-4 w-4" />
@@ -260,9 +265,9 @@ export default async function PublicPortfolioPage({ params }: Props) {
               <div className="rounded-2xl border border-black/10 bg-white p-6">
                 <div className="mb-4 flex items-center gap-4">
                   <div className="h-16 w-16 overflow-hidden rounded-full border border-black/10 bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center text-xl font-bold">
-                    {profile.avatar_url ? (
+                    {avatarSrc ? (
                       <img
-                        src={profile.avatar_url}
+                        src={avatarSrc}
                         alt={profile.full_name ?? profile.username}
                         className="h-full w-full object-cover"
                       />
@@ -419,9 +424,9 @@ export default async function PublicPortfolioPage({ params }: Props) {
                               <p className="font-medium">{cert.name}</p>
                               <p className="text-xs text-black/50">{[cert.issuer, formatMonth(cert.issue_date)].filter(Boolean).join(' · ')}</p>
                             </div>
-                            {cert.credential_url && (
+                            {safeHref(cert.credential_url) && (
                               <a
-                                href={cert.credential_url}
+                                href={safeHref(cert.credential_url)!}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-violet-700 hover:underline"
@@ -544,9 +549,9 @@ function ModernProjectCard({ project, featured }: { project: any; featured?: boo
   return (
     <div className="group overflow-hidden rounded-2xl border border-black/10 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(0,0,0,0.12)]">
       <div className="relative aspect-[16/10] overflow-hidden bg-black/90">
-        {project.image_url ? (
+        {safeImageSrc(project.image_url) ? (
           <img
-            src={project.image_url}
+            src={safeImageSrc(project.image_url)!}
             alt={project.title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
@@ -581,21 +586,21 @@ function ModernProjectCard({ project, featured }: { project: any; featured?: boo
           </div>
         )}
         <div className="mt-4 flex gap-3">
-          {project.project_url && (
+          {safeHref(project.project_url) && (
             <a
-              href={project.project_url}
+              href={safeHref(project.project_url)!}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-violet-700 transition-all hover:gap-2"
             >
               preview <ArrowUpRight className="h-3 w-3" />
             </a>
           )}
-          {project.github_url && (
+          {safeHref(project.github_url) && (
             <a
-              href={project.github_url}
+              href={safeHref(project.github_url)!}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-black/65 transition-all hover:text-black"
             >
               source <GitHubIconSmall className="h-3 w-3" />
