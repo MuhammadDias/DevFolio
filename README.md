@@ -85,6 +85,9 @@ portfolio-platform/
 - **Toggle "In CV"**: Pilih item mana yang masuk ke CV langsung dari daftar.
 - **Collapsible Sidebar**: Sidebar yang bisa dibuka-tutup untuk kenyamanan kerja (Desktop & Mobile).
 
+- **Akun**: lupa/reset password lewat email, ganti password, export semua data (JSON), dan hapus akun permanen (Dashboard → Settings).
+- **Legal**: halaman `/terms` dan `/privacy` (UU PDP). Isi `NEXT_PUBLIC_CONTACT_EMAIL` untuk alamat kontak.
+
 ### 3. CV Builder (ATS-friendly)
 - CV satu kolom yang dibangun otomatis dari data portfolio, bisa diunduh sebagai PDF (teks bisa diseleksi).
 - Detail khusus CV: headline, target role, ringkasan, bahasa yang dikuasai, judul section EN/ID, urutan pendidikan, sembunyikan nomor HP di CV publik.
@@ -113,12 +116,49 @@ portfolio-platform/
 3.  **Setup Environment Variables**:
     Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda. Isi `OPENROUTER_API_KEY` untuk mengaktifkan fitur AI (opsional).
 4.  **Jalankan migration database** (Supabase Dashboard → SQL Editor), berurutan:
-    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`.
+    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`, `005_plans_and_quotas.sql`, `006_account_deletion.sql`, `007_superadmin.sql`.
     Migration 003 membuat tabel education, certifications, CV, bucket storage `portfolio`, dan mengonversi level skill lama (1–5) ke 0–100.
 5.  **Run development server**:
     ```bash
     npm run dev
     ```
+
+---
+
+## 💳 Paket (Free / Pro)
+
+| | Free | Pro (Rp 29.000/bulan, Rp 249.000/tahun) |
+|---|---|---|
+| Project | 6 | Tanpa batas |
+| Varian CV | 1 | 10 |
+| AI per bulan | 5 | 100 |
+| Storage gambar | 20 MB | 1 GB |
+| Branding "Made with DevFolio" | Tampil | Tidak |
+
+- Batasan dicek di **database** (migration 005: trigger, fungsi `consume_ai_credit`, policy storage), jadi tidak bisa dilewati lewat API.
+- Data tidak dihapus saat turun paket; hanya penambahan baru yang dibatasi.
+- Selama payment gateway belum terpasang, aktifkan Pro manual dari Supabase SQL Editor:
+  ```sql
+  select public.admin_set_plan('email@user.com', 'pro', 12); -- 12 bulan
+  select public.admin_set_plan('email@user.com', 'free');    -- kembali ke Free
+  ```
+- Tombol "Upgrade to Pro" di halaman Billing mengarah ke `NEXT_PUBLIC_UPGRADE_URL` (misalnya link WhatsApp).
+- Definisi tampilan paket ada di `lib/plans.ts`; samakan dengan tabel `plans` bila harga/batas diubah.
+
+---
+
+## 🛡️ Superadmin
+
+- Halaman `/dashboard/admin` (menu **Superadmin** hanya muncul untuk admin; user lain mendapat 404).
+- **Overview**: total user, user aktif, user Pro & konversi, Pro yang akan habis, akun ter-suspend, pemakaian AI, riwayat aksi admin.
+- **Users**: cari (email/username/nama), filter paket & status, ubah paket (Free/Pro 1–24 bulan), suspend/unsuspend dengan alasan, reset kuota AI.
+- **Suspend** menyembunyikan portfolio, CV, dan seluruh kontennya dari publik (juga lewat API) dan memblokir AI; pemilik tetap bisa login dan melihat alasannya.
+- Semua aksi lewat fungsi database yang mengecek hak admin dan tercatat di audit log.
+- Jadikan diri sendiri admin (sekali, di Supabase SQL Editor):
+  ```sql
+  select public.admin_grant('email-kamu@domain.com');
+  select public.admin_revoke('email@domain.com'); -- mencabut
+  ```
 
 ---
 

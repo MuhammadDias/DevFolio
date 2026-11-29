@@ -13,10 +13,13 @@ import {
   AiButton, CategoryInput, confirmDelete, CvTextFields, CvToggle, EmptyState, Field, FormActions, ImagePicker, Modal, RowActions, ShowInCvCheckbox,
 } from './fields'
 import { generateDescription, useCvAi } from './useCvAi'
+import LimitNotice, { atLimit } from './LimitNotice'
 
 interface Props {
   initialProjects: PortfolioItem[]
   userId: string
+  /** Plan limit (null = unlimited). The database enforces it as well. */
+  projectLimit?: number | null
 }
 
 const EMPTY_FORM = {
@@ -37,7 +40,7 @@ const toForm = (p: PortfolioItem): Form => ({
 
 const splitList = (value: string) => value.split(',').map((item) => item.trim()).filter(Boolean)
 
-export default function ProjectsClient({ initialProjects, userId }: Props) {
+export default function ProjectsClient({ initialProjects, userId, projectLimit = null }: Props) {
   const { busy: cvAiBusy, run: runCvAi, supabase } = useCvAi(userId)
   const [projects, setProjects] = useState(initialProjects)
   const [showForm, setShowForm] = useState(false)
@@ -158,7 +161,8 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <button onClick={openAdd} className="btn-primary">+ Add Project</button>
+        <button onClick={openAdd} className="btn-primary" disabled={atLimit(projects.length, projectLimit)}>+ Add Project</button>
+        <LimitNotice used={projects.length} limit={projectLimit} noun="projects" />
         {categoryOptions.length > 0 && (
           <div className="flex flex-wrap gap-1.5 sm:ml-auto" role="tablist" aria-label="Filter by category">
             {['', ...categoryOptions].map((category) => (

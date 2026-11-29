@@ -22,6 +22,8 @@ export type BuiltCv = {
   sections: Section[]
   fileName: string
   variant: { id: string; name: string; slug: string } | null
+  /** Free plan: small "Made with DevFolio" footer. */
+  branding?: boolean
 }
 
 /** Second line of defence: only web, mail and phone links reach the DOM. */
@@ -102,6 +104,7 @@ export default function CvPaper({ cv, emptyText = 'Nothing to show in this CV ye
           ))}
         </section>
       ))}
+      {cv.branding && <p className="cv-branding">Made with DevFolio</p>}
     </article>
   )
 }

@@ -10,12 +10,14 @@ export default async function CvBuilderPage() {
   const { data: { user } } = await supabase.auth.getUser()
   const userId = user!.id
 
-  const [{ data: profile }, { data: cvProfile }, { data: cvPrivate }, { data: variants }] = await Promise.all([
+  const [{ data: profile }, { data: cvProfile }, { data: cvPrivate }, { data: variants }, { data: plan }] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).single(),
     supabase.from('cv_profiles').select('*').eq('user_id', userId).maybeSingle(),
     supabase.from('cv_private').select('phone').eq('user_id', userId).maybeSingle(),
     supabase.from('cv_variants').select('*').eq('user_id', userId).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+    supabase.rpc('plan_for', { uid: userId }),
   ])
+  const planRow = plan as { max_cv_variants?: number | null; remove_branding?: boolean } | null
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-8">
@@ -28,6 +30,8 @@ export default async function CvBuilderPage() {
         username={profile?.username ?? ''}
         initialForm={initialCvForm(cvProfile, profile, cvPrivate?.phone ?? null)}
         initialVariants={variants ?? []}
+        variantLimit={planRow?.max_cv_variants ?? null}
+        branding={planRow ? !planRow.remove_branding : false}
       />
     </div>
   )

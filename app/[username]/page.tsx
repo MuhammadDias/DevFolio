@@ -49,7 +49,7 @@ async function getPortfolioData(username: string) {
     .single();
   if (!profile) return null;
 
-  const [{ data: projects }, { data: experiences }, { data: skills }, { data: education }, { data: certifications }] = await Promise.all([
+  const [{ data: projects }, { data: experiences }, { data: skills }, { data: education }, { data: certifications }, { data: branding }] = await Promise.all([
     supabase
       .from('portfolio_items')
       .select('*')
@@ -76,6 +76,7 @@ async function getPortfolioData(username: string) {
       .select('*')
       .eq('user_id', profile.id)
       .order('issue_date', { ascending: false, nullsFirst: false }),
+    supabase.rpc('shows_branding', { uid: profile.id }),
   ]);
 
   return {
@@ -85,6 +86,8 @@ async function getPortfolioData(username: string) {
     skills: skills ?? [],
     education: education ?? [],
     certifications: certifications ?? [],
+    // Free plan shows the "Made with DevFolio" badge (false when plans are not set up).
+    showBranding: branding === true,
   };
 }
 
@@ -140,7 +143,7 @@ export default async function PublicPortfolioPage({ params }: Props) {
   const { username } = await params;
   const data = await getPortfolioData(username);
   if (!data) notFound();
-  const { profile, projects, experiences, skills, education, certifications } = data;
+  const { profile, projects, experiences, skills, education, certifications, showBranding } = data;
   const websiteHref = safeHref(profile.website);
   const githubHref = socialHref(profile.github, 'https://github.com/');
   const linkedinHref = socialHref(profile.linkedin, 'https://linkedin.com/in/');
@@ -520,6 +523,14 @@ export default async function PublicPortfolioPage({ params }: Props) {
 
         <footer className="bg-[#dedede] px-4 py-8 text-center text-xs uppercase tracking-[0.18em] text-black/45 sm:px-6 md:px-10">
           <div className="mx-auto max-w-[1400px]">crafted for {profile.full_name || profile.username}</div>
+          {showBranding && (
+            <a
+              href="/"
+              className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-[11px] font-semibold normal-case tracking-normal text-black/70 shadow-sm transition hover:border-violet-300 hover:text-violet-700"
+            >
+              Made with <span className="font-black">dev<span className="text-violet-700">folio</span></span>
+            </a>
+          )}
         </footer>
       </main>
     </div>

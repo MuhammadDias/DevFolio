@@ -1,6 +1,6 @@
 'use client'
 // app/auth/login/page.tsx
-import { useState, Suspense } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -52,6 +52,13 @@ function LoginForm() {
   // Same-site paths only (prevents open redirects via ?redirectTo=https://evil.com).
   const redirectTo = safeRedirectPath(params.get('redirectTo'))
   const supabase = createClient()
+  const errorParam = params.get('error')
+
+  useEffect(() => {
+    if (errorParam === 'oauth_failed') {
+      showToast({ title: 'Link tidak valid', message: 'Link login atau reset password sudah kedaluwarsa. Silakan coba lagi.', variant: 'error' })
+    }
+  }, [errorParam])
 
   const [form, setForm]   = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
@@ -144,7 +151,10 @@ function LoginForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-black/65 mb-1.5">Password</label>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="block text-sm font-medium text-black/65">Password</label>
+                <Link href="/auth/forgot-password" className="text-xs font-semibold text-violet-700 hover:underline">Lupa password?</Link>
+              </div>
               <div className="relative">
                 <input
                   key={showPassword ? 'show-password' : 'hide-password'}

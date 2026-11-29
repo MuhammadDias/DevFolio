@@ -83,7 +83,31 @@ export async function requireAiUser(request: Request) {
   const burst = rateLimit(`ai:user-min:${user.id}`, 10, 60 * 1000)
   const hourly = burst.ok ? rateLimit(`ai:user:${user.id}`, intEnv('AI_RATE_LIMIT_PER_HOUR', 60), 60 * 60 * 1000) : burst
   if (!hourly.ok) throw new HttpError(429, `Too many AI requests, try again in ${Math.max(1, Math.ceil(hourly.retryAfter / 60))} min`)
-  return user
+  return { user, supabase }
+}
+
+type SupabaseServer = Awaited<ReturnType<typeof createClient>>
+
+/**
+ * Runs one AI job against the user's monthly plan quota (see migration 005):
+ * a credit is taken before the call and given back when the call fails.
+ */
+export async function withAiCredit<T>(supabase: SupabaseServer, kind: string, job: () => Promise<T>): Promise<T> {
+  const { data, error } = await supabase.rpc('consume_ai_credit', { p_kind: kind })
+  if (error) {
+    if (error.hint === 'AI_QUOTA' || /AI quota/i.test(error.message)) throw new HttpError(402, error.message)
+    if (/function .* does not exist|schema cache/i.test(error.message)) throw new HttpError(500, 'AI quota is not set up yet (run migration 005)')
+    throw new HttpError(500, 'Could not check your AI quota')
+  }
+  try {
+    return await job()
+  } catch (jobError) {
+    await supabase.rpc('refund_ai_credit', { p_usage_id: (data as { usage_id?: string } | null)?.usage_id }).then(
+      () => undefined,
+      () => undefined
+    )
+    throw jobError
+  }
 }
 
 /* ------------------------------------------------------------------ */

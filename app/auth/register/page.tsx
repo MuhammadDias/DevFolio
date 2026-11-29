@@ -217,6 +217,11 @@ export default function RegisterPage() {
             <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
               {loading ? 'Creating account…' : 'Create Account'}
             </button>
+            <p className="text-center text-xs text-black/55">
+              Dengan membuat akun, kamu menyetujui{' '}
+              <Link href="/terms" className="font-semibold text-violet-700 hover:underline">Syarat &amp; Ketentuan</Link> dan{' '}
+              <Link href="/privacy" className="font-semibold text-violet-700 hover:underline">Kebijakan Privasi</Link>.
+            </p>
           </form>
 
           <div className="mt-4 text-center text-sm text-black/60">

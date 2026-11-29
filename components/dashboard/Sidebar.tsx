@@ -5,12 +5,14 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { safeImageSrc } from '@/lib/safeUrl'
-import { Award, Briefcase, ExternalLink, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
+import { Award, Briefcase, CreditCard, ExternalLink, Settings, ShieldCheck, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
 
 interface Props {
   username: string
   fullName: string
   avatarUrl: string | null
+  planId?: string
+  isAdmin?: boolean
 }
 
 const NAV = [
@@ -21,9 +23,13 @@ const NAV = [
   { href: '/dashboard/education',      label: 'Education',      icon: GraduationCap },
   { href: '/dashboard/certifications', label: 'Certifications', icon: Award },
   { href: '/dashboard/cv',             label: 'CV Builder',     icon: FileUser },
+  { href: '/dashboard/billing',        label: 'Plan & Billing', icon: CreditCard },
+  { href: '/dashboard/settings',       label: 'Settings',       icon: Settings },
 ]
 
-export default function DashboardSidebar({ username, fullName, avatarUrl }: Props) {
+const ADMIN_NAV = { href: '/dashboard/admin', label: 'Superadmin', icon: ShieldCheck }
+
+export default function DashboardSidebar({ username, fullName, avatarUrl, planId = 'free', isAdmin = false }: Props) {
   const pathname  = usePathname()
   const router    = useRouter()
   const supabase  = createClient()
@@ -45,7 +51,7 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
-        {NAV.map(item => {
+        {(isAdmin ? [...NAV, ADMIN_NAV] : NAV).map(item => {
           const active = item.href === '/dashboard'
             ? pathname === '/dashboard'
             : pathname.startsWith(item.href)
@@ -92,7 +98,16 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold text-black truncate">{fullName || username}</div>
-            <div className="text-xs text-black/55 truncate">@{username}</div>
+            <div className="flex items-center gap-1.5 text-xs text-black/55">
+              <span className="truncate">@{username}</span>
+              <Link
+                href="/dashboard/billing"
+                className={`flex-shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold uppercase ${planId === 'pro' ? 'bg-violet-600 text-white' : 'bg-black/10 text-black/60 hover:bg-violet-100 hover:text-violet-700'}`}
+                title={planId === 'pro' ? 'Pro plan' : 'Free plan: upgrade'}
+              >
+                {planId === 'pro' ? 'Pro' : 'Free'}
+              </Link>
+            </div>
           </div>
         </div>
         <button

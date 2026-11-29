@@ -9,6 +9,7 @@ import { getCandidateContext, generateCvText, profileSummaryRequest } from '@/li
 import { byRecency, MAX_CV_EXPERIENCES, MAX_CV_PROJECTS } from '@/lib/cv/cvModel'
 import { AiButton, confirmDelete, Field, RowActions } from '../fields'
 import { useSupabase } from '../useCvAi'
+import LimitNotice, { atLimit } from '../LimitNotice'
 
 const slugify = (value: string) =>
   String(value || '')
@@ -55,7 +56,7 @@ function ItemPicker({ title, items, selected, max, onChange }: { title: string; 
   )
 }
 
-export default function CvVariantsPanel({ userId, username, variants, onChanged }: { userId: string; username: string; variants: CvVariant[]; onChanged: () => void }) {
+export default function CvVariantsPanel({ userId, username, variants, onChanged, limit = null }: { userId: string; username: string; variants: CvVariant[]; onChanged: () => void; limit?: number | null }) {
   const supabase = useSupabase()
   const [projects, setProjects] = useState<Item[]>([])
   const [experiences, setExperiences] = useState<Item[]>([])
@@ -164,9 +165,12 @@ export default function CvVariantsPanel({ userId, username, variants, onChanged 
           </p>
         </div>
         {!draft && (
-          <button type="button" onClick={startNew} className="btn-secondary flex-shrink-0 text-xs">
-            <Plus className="h-4 w-4" /> New variant
-          </button>
+          <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
+            <button type="button" onClick={startNew} disabled={atLimit(variants.length, limit)} className="btn-secondary text-xs disabled:opacity-50">
+              <Plus className="h-4 w-4" /> New variant
+            </button>
+            <LimitNotice used={variants.length} limit={limit} noun="variants" />
+          </div>
         )}
       </div>
 

@@ -23,7 +23,7 @@ const LEVEL_STYLE = {
 
 type State = { loading: boolean; url: string | null; blob: Blob | null; fileName: string; pages: number | null; warnings: Warning[]; suggestions: Suggestion[]; error: string | null }
 
-export default function CvPreviewPanel({ userId, username, variants, refreshKey }: { userId: string; username: string; variants: CvVariant[]; refreshKey: number }) {
+export default function CvPreviewPanel({ userId, username, variants, refreshKey, branding = false }: { userId: string; username: string; variants: CvVariant[]; refreshKey: number; branding?: boolean }) {
   const supabase = useSupabase()
   const [slug, setSlug] = useState('')
   const [state, setState] = useState<State>({ loading: false, url: null, blob: null, fileName: 'CV.pdf', pages: null, warnings: [], suggestions: [], error: null })
@@ -36,7 +36,7 @@ export default function CvPreviewPanel({ userId, username, variants, refreshKey 
     setState((prev) => ({ ...prev, loading: true, error: null }))
     try {
       const data = await getCvData(supabase, userId, { variantSlug: activeSlug || null, owner: true })
-      const cv = buildCv(data, { includePhone: true })
+      const cv = { ...buildCv(data, { includePhone: true }), branding }
       const blob = await renderCvBlob(cv)
       const pages = await countPdfPages(blob)
       const { warnings, suggestions } = checkCv(cv, { skills: data.skills, pages })
@@ -48,7 +48,7 @@ export default function CvPreviewPanel({ userId, username, variants, refreshKey 
       console.error('CV preview failed:', error)
       setState((prev) => ({ ...prev, loading: false, error: error?.message || 'Preview failed' }))
     }
-  }, [activeSlug, supabase, userId])
+  }, [activeSlug, branding, supabase, userId])
 
   useEffect(() => {
     render()

@@ -16,9 +16,12 @@ async function loadCv(username: string, variantSlug: string | null) {
   const supabase = await createClient()
   const { data: profile } = await supabase.from('profiles').select('id').eq('username', username).maybeSingle()
   if (!profile) return null
-  const data = await getCvData(supabase, profile.id, { variantSlug })
+  const [data, { data: branding }] = await Promise.all([
+    getCvData(supabase, profile.id, { variantSlug }),
+    supabase.rpc('shows_branding', { uid: profile.id }),
+  ])
   // The public row has no phone number when the owner chose to hide it.
-  const cv = buildCv(data, { includePhone: !data.cvProfile?.hide_phone_public }) as unknown as BuiltCv
+  const cv = { ...buildCv(data, { includePhone: !data.cvProfile?.hide_phone_public }), branding: branding === true } as unknown as BuiltCv
   return { cv, variants: data.variants as { id: string; name: string; slug: string; is_default: boolean }[] }
 }
 
