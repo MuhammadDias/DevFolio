@@ -1,8 +1,17 @@
 'use client'
 // components/dashboard/ProjectsClient.tsx
-import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useMemo, useState } from 'react'
+import toast from 'react-hot-toast'
+import { FolderOpen, Sparkles } from 'lucide-react'
 import type { PortfolioItem } from '@/lib/types'
+import { blankToNull, hasCategory, isGithubRepoUrl, splitCategories, uniqueCategories } from '@/lib/categories'
+import { uploadImage } from '@/lib/upload'
+import { aiRecord, cvTextState, linesToBullets, projectRequest, toBulletList } from '@/lib/cv/cvAi'
+import { MAX_CV_TITLE_LENGTH } from '@/lib/cv/cvModel'
+import {
+  AiButton, CategoryInput, confirmDelete, CvTextFields, CvToggle, EmptyState, Field, FormActions, ImagePicker, Modal, RowActions, ShowInCvCheckbox,
+} from './fields'
+import { generateDescription, useCvAi } from './useCvAi'
 
 interface Props {
   initialProjects: PortfolioItem[]
@@ -10,170 +19,270 @@ interface Props {
 }
 
 const EMPTY_FORM = {
-  title: '', description: '', image_url: '', project_url: '',
-  github_url: '', tech_stack: '', order_index: 0, is_featured: false,
+  title: '', category: '', description: '', image_url: '', project_url: '', github_url: '',
+  tech_stack: '', order_index: 0, is_featured: false,
+  show_in_cv: true, cv_title: '', role: '', role_notes: '', cv_summary: '', cv_bullets: '',
+  cv_ai: null as PortfolioItem['cv_ai'],
 }
+type Form = typeof EMPTY_FORM
+
+const toForm = (p: PortfolioItem): Form => ({
+  title: p.title, category: p.category ?? '', description: p.description ?? '',
+  image_url: p.image_url ?? '', project_url: p.project_url ?? '', github_url: p.github_url ?? '',
+  tech_stack: (p.tech_stack ?? []).join(', '), order_index: p.order_index ?? 0, is_featured: p.is_featured,
+  show_in_cv: p.show_in_cv !== false, cv_title: p.cv_title ?? '', role: p.role ?? '', role_notes: p.role_notes ?? '',
+  cv_summary: p.cv_summary ?? '', cv_bullets: toBulletList(p.cv_bullets).join('\n'), cv_ai: p.cv_ai ?? null,
+})
+
+const splitList = (value: string) => value.split(',').map((item) => item.trim()).filter(Boolean)
 
 export default function ProjectsClient({ initialProjects, userId }: Props) {
-  const supabase = createClient()
+  const { busy: cvAiBusy, run: runCvAi, supabase } = useCvAi(userId)
   const [projects, setProjects] = useState(initialProjects)
   const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing]   = useState<PortfolioItem | null>(null)
-  const [form, setForm]         = useState(EMPTY_FORM)
-  const [saving, setSaving]     = useState(false)
-  const [error, setError]       = useState<string | null>(null)
+  const [editing, setEditing] = useState<PortfolioItem | null>(null)
+  const [form, setForm] = useState<Form>(EMPTY_FORM)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [describing, setDescribing] = useState(false)
+  const [filter, setFilter] = useState('')
+
+  const categoryOptions = useMemo(() => uniqueCategories(projects), [projects])
+  const visible = projects.filter((p) => hasCategory(p, filter))
+  const patch = (values: Partial<Form>) => setForm((prev) => ({ ...prev, ...values }))
 
   function openAdd() {
-    setEditing(null); setForm(EMPTY_FORM); setError(null); setShowForm(true)
+    setEditing(null); setForm(EMPTY_FORM); setImageFile(null); setShowForm(true)
   }
   function openEdit(p: PortfolioItem) {
-    setEditing(p)
-    setForm({
-      title: p.title, description: p.description ?? '',
-      image_url: p.image_url ?? '', project_url: p.project_url ?? '',
-      github_url: p.github_url ?? '',
-      tech_stack: (p.tech_stack ?? []).join(', '),
-      order_index: p.order_index, is_featured: p.is_featured,
-    })
-    setError(null); setShowForm(true)
+    setEditing(p); setForm(toForm(p)); setImageFile(null); setShowForm(true)
   }
+  const close = () => setShowForm(false)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target
-    setForm(prev => ({ ...prev, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value }))
+    patch({ [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : type === 'number' ? Number(value) : value } as Partial<Form>)
   }
+
+  async function handleDescribe() {
+    if (!isGithubRepoUrl(form.github_url)) {
+      toast.error('Enter a GitHub repository URL first (https://github.com/owner/repo).')
+      return
+    }
+    setDescribing(true)
+    try {
+      patch({ description: await generateDescription(form.github_url) })
+      toast.success('Description generated. Review it, then save.')
+    } catch (error: any) {
+      toast.error(error.message)
+    } finally {
+      setDescribing(false)
+    }
+  }
+
+  const writeCvText = () =>
+    runCvAi(
+      'project',
+      (context) => projectRequest({ ...form, tags: splitList(form.tech_stack) }, context),
+      (result, request) => patch({ cv_summary: result.summary, cv_bullets: result.bullets.join('\n'), cv_ai: aiRecord(request, result) })
+    )
 
   async function handleSave(e: React.FormEvent) {
-    e.preventDefault(); setSaving(true); setError(null)
+    e.preventDefault()
+    if (saving) return
+    setSaving(true)
     try {
+      let imageUrl = form.image_url
+      if (imageFile) {
+        toast.loading('Uploading image…', { id: 'upload' })
+        imageUrl = await uploadImage(supabase, userId, imageFile, 'projects')
+        toast.dismiss('upload')
+      }
       const payload = {
-        ...form,
+        ...blankToNull({
+          title: form.title.trim(), category: form.category, description: form.description.trim(),
+          image_url: imageUrl, project_url: form.project_url.trim(), github_url: form.github_url.trim(),
+          cv_title: form.cv_title.trim(), role: form.role.trim(), role_notes: form.role_notes.trim(), cv_summary: form.cv_summary.trim(),
+        }),
         user_id: userId,
-        tech_stack: form.tech_stack.split(',').map(s => s.trim()).filter(Boolean),
+        tech_stack: splitList(form.tech_stack),
+        order_index: Number(form.order_index) || 0,
+        is_featured: form.is_featured,
+        show_in_cv: form.show_in_cv,
+        cv_bullets: linesToBullets(form.cv_bullets),
+        cv_ai: form.cv_ai,
       }
       if (editing) {
-        const { data, error: err } = await supabase
-          .from('portfolio_items').update(payload).eq('id', editing.id).select().single()
-        if (err) throw err
-        setProjects(prev => prev.map(p => p.id === editing.id ? data : p))
+        const { data, error } = await supabase.from('portfolio_items').update(payload).eq('id', editing.id).select().single()
+        if (error) throw error
+        setProjects((prev) => prev.map((p) => (p.id === editing.id ? data : p)))
+        toast.success('Project updated')
       } else {
-        const { data, error: err } = await supabase
-          .from('portfolio_items').insert(payload).select().single()
-        if (err) throw err
-        setProjects(prev => [...prev, data])
+        const { data, error } = await supabase.from('portfolio_items').insert(payload).select().single()
+        if (error) throw error
+        setProjects((prev) => [...prev, data])
+        toast.success('Project added')
       }
       setShowForm(false)
-    } catch (err: any) {
-      setError(err.message)
-    } finally { setSaving(false) }
+    } catch (error: any) {
+      toast.dismiss('upload')
+      toast.error(error.message || 'Failed to save project')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this project?')) return
-    await supabase.from('portfolio_items').delete().eq('id', id)
-    setProjects(prev => prev.filter(p => p.id !== id))
+  async function handleDelete(p: PortfolioItem) {
+    if (!confirmDelete(`"${p.title}"`)) return
+    const { error } = await supabase.from('portfolio_items').delete().eq('id', p.id)
+    if (error) return toast.error(error.message)
+    setProjects((prev) => prev.filter((item) => item.id !== p.id))
+    toast.success('Project deleted')
   }
+
+  async function toggleCv(p: PortfolioItem) {
+    const next = p.show_in_cv === false
+    setProjects((prev) => prev.map((item) => (item.id === p.id ? { ...item, show_in_cv: next } : item)))
+    const { error } = await supabase.from('portfolio_items').update({ show_in_cv: next }).eq('id', p.id)
+    if (error) {
+      setProjects((prev) => prev.map((item) => (item.id === p.id ? { ...item, show_in_cv: !next } : item)))
+      toast.error(error.message)
+    }
+  }
+
+  const cvTitleLength = (form.cv_title || form.title).trim().length
 
   return (
     <div>
-      {/* Add button */}
-      <div className="mb-6">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         <button onClick={openAdd} className="btn-primary">+ Add Project</button>
+        {categoryOptions.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 sm:ml-auto" role="tablist" aria-label="Filter by category">
+            {['', ...categoryOptions].map((category) => (
+              <button
+                key={category || 'all'}
+                role="tab"
+                aria-selected={filter === category}
+                onClick={() => setFilter(category)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${filter === category ? 'bg-black text-white' : 'border border-black/15 bg-white text-black/60 hover:text-black'}`}
+              >
+                {category || 'All'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Form modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white rounded-2xl border border-black/10 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-black mb-4">{editing ? 'Edit Project' : 'Add Project'}</h2>
-            {error && <p className="text-red-400 text-sm mb-3">{error}</p>}
-            <form onSubmit={handleSave} className="space-y-3">
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Title *</label>
-                <input name="title" value={form.title} onChange={handleChange} className="input-dark" required />
+        <Modal title={editing ? 'Edit Project' : 'Add Project'} onClose={close} wide>
+          <form onSubmit={handleSave} className="space-y-3">
+            <Field label="Title *">
+              <input name="title" value={form.title} onChange={handleChange} className="input-dark" required />
+            </Field>
+            <Field label="Categories">
+              <CategoryInput value={form.category} onChange={(category) => patch({ category })} options={categoryOptions} placeholder="e.g. Web App, press Enter" />
+            </Field>
+            <Field label="GitHub URL">
+              <input name="github_url" type="url" value={form.github_url} onChange={handleChange} className="input-dark" placeholder="https://github.com/owner/repo" />
+            </Field>
+            <div className="space-y-1.5">
+              <div className="flex items-end justify-between gap-2">
+                <span className="text-xs font-medium text-black/60">Description</span>
+                <AiButton onClick={handleDescribe} busy={describing} disabled={!isGithubRepoUrl(form.github_url)} title={isGithubRepoUrl(form.github_url) ? 'Write from the repository README' : 'Add a GitHub repository URL first'}>
+                  {describing ? 'Generating…' : 'Generate from GitHub'}
+                </AiButton>
               </div>
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Description</label>
-                <textarea name="description" value={form.description} onChange={handleChange}
-                  className="input-dark resize-none" rows={3} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-black/60 mb-1">Image URL</label>
-                  <input name="image_url" value={form.image_url} onChange={handleChange} className="input-dark" placeholder="https://..." />
-                </div>
-                <div>
-                  <label className="block text-xs text-black/60 mb-1">Live URL</label>
-                  <input name="project_url" value={form.project_url} onChange={handleChange} className="input-dark" placeholder="https://..." />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-black/60 mb-1">GitHub URL</label>
-                <input name="github_url" value={form.github_url} onChange={handleChange} className="input-dark" placeholder="https://github.com/..." />
-              </div>
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Tech Stack (comma separated)</label>
-                <input name="tech_stack" value={form.tech_stack} onChange={handleChange}
-                  className="input-dark" placeholder="React, TypeScript, Tailwind" />
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex-1">
-                  <label className="block text-xs text-black/60 mb-1">Order</label>
+              <textarea name="description" value={form.description} onChange={handleChange} className="input-dark resize-y" rows={4} aria-label="Description" />
+            </div>
+            <ImagePicker label="Thumbnail" file={imageFile} currentUrl={form.image_url || null} onChange={setImageFile} onClear={() => patch({ image_url: '' })} />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Live URL">
+                <input name="project_url" type="url" value={form.project_url} onChange={handleChange} className="input-dark" placeholder="https://…" />
+              </Field>
+              <Field label="Tech Stack (comma separated)">
+                <input name="tech_stack" value={form.tech_stack} onChange={handleChange} className="input-dark" placeholder="React, TypeScript, Tailwind" />
+              </Field>
+            </div>
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <Field label="Order">
                   <input name="order_index" type="number" value={form.order_index} onChange={handleChange} className="input-dark" />
+                </Field>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 pb-2.5 text-sm text-black/65">
+                <input type="checkbox" name="is_featured" checked={form.is_featured} onChange={handleChange} className="accent-violet-600" />
+                Featured
+              </label>
+            </div>
+
+            <ShowInCvCheckbox checked={form.show_in_cv} onChange={(show_in_cv) => patch({ show_in_cv })} />
+            {form.show_in_cv && (
+              <div className="space-y-3 border-l-2 border-violet-200 pl-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Field label={`Short CV title (${cvTitleLength}/${MAX_CV_TITLE_LENGTH})`} hint={cvTitleLength > MAX_CV_TITLE_LENGTH ? <span className="text-amber-700">Long for a CV, add a shorter title.</span> : 'Empty = project title'}>
+                    <input name="cv_title" value={form.cv_title} onChange={handleChange} className="input-dark" />
+                  </Field>
+                  <Field label="Your role">
+                    <input name="role" value={form.role} onChange={handleChange} className="input-dark" placeholder="e.g. Frontend Developer" />
+                  </Field>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-black/60 cursor-pointer mt-4">
-                  <input type="checkbox" name="is_featured" checked={form.is_featured} onChange={handleChange} className="accent-violet-600" />
-                  Featured
-                </label>
+                <Field label="What did you do in this project?" hint="Helps the AI write accurate CV text.">
+                  <textarea name="role_notes" value={form.role_notes} onChange={handleChange} rows={3} className="input-dark resize-y" placeholder="e.g. Built the REST API and database schema, designed the dashboard UI" />
+                </Field>
+                <CvTextFields
+                  withSummary
+                  summary={form.cv_summary}
+                  bullets={form.cv_bullets}
+                  onChange={patch}
+                  onGenerate={writeCvText}
+                  generating={cvAiBusy === 'project'}
+                  canGenerate={Boolean(form.title.trim() || form.description.trim())}
+                  state={cvTextState({ cv_bullets: linesToBullets(form.cv_bullets), cv_summary: form.cv_summary, cv_ai: form.cv_ai })}
+                />
               </div>
-              <div className="flex gap-2 pt-2">
-                <button type="submit" disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Save'}</button>
-                <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
+            )}
+            <FormActions saving={saving} onCancel={close} />
+          </form>
+        </Modal>
       )}
 
-      {/* Projects list */}
       {projects.length === 0 ? (
-        <div className="card-dark text-center py-12 text-black/55">
-          <div className="text-4xl mb-3">📁</div>
-          <p className="font-medium text-black">No projects yet</p>
-          <p className="text-sm mt-1">Add your first project to showcase your work</p>
-        </div>
+        <EmptyState icon={<FolderOpen className="h-10 w-10" />} title="No projects yet" text="Add your first project to showcase your work" />
       ) : (
         <div className="space-y-3">
-          {projects.map(p => (
+          {visible.map((p) => (
             <div key={p.id} className="card-dark flex items-start gap-4">
-              {/* Thumbnail */}
-              <div className="w-16 h-16 rounded-lg bg-black/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                {p.image_url
-                  ? <img src={p.image_url} alt="" className="w-full h-full object-cover" />
-                  : <span className="text-2xl">📁</span>
-                }
+              <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/10">
+                {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <FolderOpen className="h-6 w-6 text-black/40" />}
               </div>
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold text-black">{p.title}</h3>
-                    {p.description && <p className="text-sm text-black/55 line-clamp-1 mt-0.5">{p.description}</p>}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-black">
+                      {p.title} {p.is_featured && <span className="badge ml-1 align-middle">Featured</span>}
+                    </h3>
+                    {p.description && <p className="mt-0.5 line-clamp-1 text-sm text-black/55">{p.description}</p>}
                   </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    {p.is_featured && <span className="badge">Featured</span>}
-                    <button onClick={() => openEdit(p)} className="text-xs text-black/60 hover:text-black px-2 py-1 rounded border border-black/15 hover:border-black/35 transition-all">Edit</button>
-                    <button onClick={() => handleDelete(p.id)} className="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded border border-red-500/20 hover:border-red-500/40 transition-all">Delete</button>
+                  <div className="flex flex-shrink-0 items-center gap-1.5">
+                    <CvToggle checked={p.show_in_cv !== false} onToggle={() => toggleCv(p)} label={p.title} />
+                    <RowActions onEdit={() => openEdit(p)} onDelete={() => handleDelete(p)} label={p.title} />
                   </div>
                 </div>
-                {p.tech_stack && p.tech_stack.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {p.tech_stack.map(t => <span key={t} className="badge text-xs">{t}</span>)}
-                  </div>
-                )}
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {splitCategories(p.category).map((c) => (
+                    <span key={c} className="rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white">{c}</span>
+                  ))}
+                  {(p.tech_stack ?? []).map((t) => <span key={t} className="badge text-xs">{t}</span>)}
+                  {toBulletList(p.cv_bullets).length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700" title="Has CV text">
+                      <Sparkles className="h-3 w-3" /> CV text
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           ))}
+          {visible.length === 0 && <p className="text-sm text-black/55">No projects in “{filter}”.</p>}
         </div>
       )}
     </div>

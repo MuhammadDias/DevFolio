@@ -1,13 +1,19 @@
 'use client'
 // components/dashboard/ProfileForm.tsx
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import { uploadImage } from '@/lib/upload'
 import type { Profile } from '@/lib/types'
+import { ImagePicker } from './fields'
 
 interface Props { profile: Profile | null }
 
 export default function ProfileForm({ profile }: Props) {
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
+  const router = useRouter()
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [form, setForm] = useState({
     full_name:  profile?.full_name  ?? '',
     bio:        profile?.bio        ?? '',
@@ -33,39 +39,55 @@ export default function ProfileForm({ profile }: Props) {
     setStatus('saving')
     try {
       const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Session expired, please log in again')
+      let avatarUrl = form.avatar_url
+      if (avatarFile) {
+        toast.loading('Uploading avatar…', { id: 'upload' })
+        avatarUrl = await uploadImage(supabase, user.id, avatarFile, 'avatars')
+        toast.dismiss('upload')
+      }
       const parsedLat = form.map_lat.trim() === '' ? null : Number(form.map_lat)
       const parsedLng = form.map_lng.trim() === '' ? null : Number(form.map_lng)
       const payload = {
         ...form,
+        avatar_url: avatarUrl || null,
         map_lat: Number.isFinite(parsedLat as number) ? parsedLat : null,
         map_lng: Number.isFinite(parsedLng as number) ? parsedLng : null,
       }
       const { error } = await supabase
         .from('profiles')
         .update(payload)
-        .eq('id', user!.id)
+        .eq('id', user.id)
       if (error) throw error
+      setForm(prev => ({ ...prev, avatar_url: avatarUrl }))
+      setAvatarFile(null)
+      router.refresh()
       setStatus('saved'); setMessage('Profile saved!')
       setTimeout(() => setStatus('idle'), 2500)
     } catch (err: any) {
+      toast.dismiss('upload')
       setStatus('error'); setMessage(err.message)
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div>
           <label className="block text-xs font-medium text-black/60 mb-1.5">Full Name</label>
           <input name="full_name" value={form.full_name} onChange={handleChange}
             className="input-dark" placeholder="Your full name" />
         </div>
-        <div>
-          <label className="block text-xs font-medium text-black/60 mb-1.5">Avatar URL</label>
-          <input name="avatar_url" value={form.avatar_url} onChange={handleChange}
-            className="input-dark" placeholder="https://..." />
-        </div>
       </div>
+
+      <ImagePicker
+        label="Profile picture"
+        round
+        file={avatarFile}
+        currentUrl={form.avatar_url || null}
+        onChange={setAvatarFile}
+        onClear={() => setForm(prev => ({ ...prev, avatar_url: '' }))}
+      />
 
       <div>
         <label className="block text-xs font-medium text-black/60 mb-1.5">Bio</label>
@@ -129,7 +151,7 @@ export default function ProfileForm({ profile }: Props) {
           {status === 'saving' ? 'Saving…' : 'Save Changes'}
         </button>
         {message && (
-          <span className={`text-sm ${status === 'saved' ? 'text-violet-700' : 'text-red-500'}`}>
+          <span className={`text-sm ${status === 'saved' ? 'text-violet-700' : 'text-red-600'}`}>
             {message}
           </span>
         )}
