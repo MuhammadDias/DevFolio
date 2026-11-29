@@ -16,7 +16,7 @@ Project ini menggunakan teknologi modern (Bleeding Edge) untuk performa dan skal
 - **Animations**: [Tailwind CSS Animate](https://github.com/jamiebuilds/tailwindcss-animate)
 - **PDF**: [@react-pdf/renderer](https://react-pdf.org/) (CV, dirender di browser)
 - **AI**: [OpenRouter](https://openrouter.ai/) (atau server OpenAI-compatible lain) lewat API route Next.js
-- **Deployment**: [Vercel](https://vercel.com/)
+- **Deployment**: Self-hosted (Node.js + PM2)
 
 ---
 

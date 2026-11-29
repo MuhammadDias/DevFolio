@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Award, Briefcase, FileUser, FolderOpen, GraduationCap, Zap } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { getSiteUrl } from '@/lib/siteUrl'
 import ProfileForm from '@/components/dashboard/ProfileForm'
 
 export const metadata = { title: 'Dashboard' }
@@ -11,6 +12,7 @@ export default async function DashboardPage() {
   const count = (table: string) =>
     supabase.from(table).select('*', { count: 'exact', head: true }).eq('user_id', user!.id)
 
+  const siteUrl = await getSiteUrl()
   const [{ data: profile }, projects, experiences, skills, education, certifications] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user!.id).single(),
     count('portfolio_items'),
@@ -51,7 +53,7 @@ export default async function DashboardPage() {
         <div className="w-full overflow-hidden">
           <p className="mb-0.5 text-xs font-semibold uppercase tracking-wider text-violet-700">Your public portfolio</p>
           <p className="truncate text-sm font-medium text-black">
-            {process.env.NEXT_PUBLIC_APP_URL}/{profile?.username}
+            {siteUrl.replace(/^https?:\/\//, '')}/{profile?.username}
           </p>
         </div>
         <div className="flex w-full flex-shrink-0 gap-2 sm:w-auto">
