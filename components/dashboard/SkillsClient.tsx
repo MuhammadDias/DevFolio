@@ -1,7 +1,7 @@
 'use client'
 // components/dashboard/SkillsClient.tsx
 import { useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { Zap } from 'lucide-react'
 import type { Skill } from '@/lib/types'
 import { confirmDelete, CvToggle, EmptyState, Field, FormActions, Modal, RowActions, ShowInCvCheckbox } from './fields'

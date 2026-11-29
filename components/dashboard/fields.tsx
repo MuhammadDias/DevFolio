@@ -2,7 +2,7 @@
 // components/dashboard/fields.tsx
 // Form building blocks shared by the dashboard pages.
 import { useEffect, useState, type ReactNode } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { FileText, ImageIcon, Plus, Sparkles, X } from 'lucide-react'
 import { splitCategories } from '@/lib/categories'
 import { validateImage } from '@/lib/upload'

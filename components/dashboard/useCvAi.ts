@@ -2,7 +2,7 @@
 // components/dashboard/useCvAi.ts
 // Runs one "write CV text with AI" request and reports the result with toasts.
 import { useCallback, useMemo, useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { generateCvText, getCandidateContext } from '@/lib/cv/cvAi'
 

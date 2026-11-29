@@ -2,7 +2,7 @@
 // components/dashboard/cv/CvVariantsPanel.tsx
 // One CV per kind of job, each with its own headline, target role, summary and item selection.
 import { useEffect, useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { ExternalLink, Plus } from 'lucide-react'
 import type { CvVariant } from '@/lib/types'
 import { getCandidateContext, generateCvText, profileSummaryRequest } from '@/lib/cv/cvAi'

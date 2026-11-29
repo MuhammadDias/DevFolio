@@ -2,7 +2,7 @@
 // components/dashboard/cv/CvPreviewPanel.tsx
 // Renders the real PDF (same renderer as the download) and lists what to fix.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { AlertTriangle, CircleAlert, Download, Info, Plus, RefreshCw } from 'lucide-react'
 import type { CvVariant } from '@/lib/types'
 import { getCvData } from '@/lib/cv/cvData'

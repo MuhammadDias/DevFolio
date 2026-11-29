@@ -1,7 +1,7 @@
 'use client'
 // components/dashboard/ExperiencesClient.tsx
 import { useMemo, useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { Briefcase, Sparkles } from 'lucide-react'
 import type { Experience } from '@/lib/types'
 import { blankToNull, splitCategories, uniqueCategories } from '@/lib/categories'

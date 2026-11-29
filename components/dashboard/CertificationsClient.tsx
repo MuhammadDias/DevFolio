@@ -1,7 +1,7 @@
 'use client'
 // components/dashboard/CertificationsClient.tsx
 import { useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { Award, ExternalLink } from 'lucide-react'
 import type { Certification } from '@/lib/types'
 import { blankToNull } from '@/lib/categories'

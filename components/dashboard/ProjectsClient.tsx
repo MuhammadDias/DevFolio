@@ -1,7 +1,7 @@
 'use client'
 // components/dashboard/ProjectsClient.tsx
 import { useMemo, useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { FolderOpen, Sparkles } from 'lucide-react'
 import type { PortfolioItem } from '@/lib/types'
 import { blankToNull, hasCategory, isGithubRepoUrl, splitCategories, uniqueCategories } from '@/lib/categories'

@@ -1,7 +1,7 @@
 'use client'
 // components/dashboard/EducationClient.tsx
 import { useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { GraduationCap } from 'lucide-react'
 import type { Education } from '@/lib/types'
 import { blankToNull } from '@/lib/categories'

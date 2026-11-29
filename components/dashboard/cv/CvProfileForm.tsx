@@ -1,7 +1,7 @@
 'use client'
 // components/dashboard/cv/CvProfileForm.tsx — CV-only details + bulk "write CV text with AI".
 import { useState } from 'react'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { ExternalLink, Sparkles } from 'lucide-react'
 import type { CvVariant } from '@/lib/types'
 import type { CvForm } from './initialCvForm'

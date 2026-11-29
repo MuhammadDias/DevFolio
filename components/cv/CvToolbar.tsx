@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react'
 import { downloadCvPdf } from '@/lib/cv/downloadCv'
 import type { BuiltCv } from './CvPaper'

@@ -2,7 +2,7 @@
 // components/dashboard/ProfileForm.tsx
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import toast from 'react-hot-toast'
+import toast from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { uploadImage } from '@/lib/upload'
 import { firstUnsafeUrl, safeImageSrc } from '@/lib/safeUrl'
@@ -30,7 +30,6 @@ export default function ProfileForm({ profile }: Props) {
     map_lng: profile?.map_lng != null ? String(profile.map_lng) : '',
   })
   const [status, setStatus]   = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [message, setMessage] = useState('')
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
@@ -38,7 +37,7 @@ export default function ProfileForm({ profile }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const urlError = firstUnsafeUrl({ Website: form.website })
-    if (urlError) { setStatus('error'); setMessage(urlError); return }
+    if (urlError) { setStatus('error'); toast.error(urlError); return }
     setStatus('saving')
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -65,11 +64,11 @@ export default function ProfileForm({ profile }: Props) {
       setForm(prev => ({ ...prev, avatar_url: avatarUrl }))
       setAvatarFile(null)
       router.refresh()
-      setStatus('saved'); setMessage('Profile saved!')
+      setStatus('saved'); toast.success('Profil berhasil diperbarui!')
       setTimeout(() => setStatus('idle'), 2500)
     } catch (err: any) {
       toast.dismiss('upload')
-      setStatus('error'); setMessage(err.message)
+      setStatus('error'); toast.error(err.message ?? 'Gagal menyimpan perubahan profil.')
     }
   }
 
@@ -153,11 +152,6 @@ export default function ProfileForm({ profile }: Props) {
         <button type="submit" disabled={status === 'saving'} className="btn-primary">
           {status === 'saving' ? 'Saving…' : 'Save Changes'}
         </button>
-        {message && (
-          <span className={`text-sm ${status === 'saved' ? 'text-violet-700' : 'text-red-600'}`}>
-            {message}
-          </span>
-        )}
       </div>
     </form>
   )
