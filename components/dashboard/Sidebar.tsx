@@ -5,13 +5,14 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { safeImageSrc } from '@/lib/safeUrl'
-import { Award, Briefcase, CreditCard, ExternalLink, Settings, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
+import { Award, Briefcase, CreditCard, ExternalLink, Settings, ShieldCheck, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
 
 interface Props {
   username: string
   fullName: string
   avatarUrl: string | null
   planId?: string
+  isAdmin?: boolean
 }
 
 const NAV = [
@@ -26,7 +27,9 @@ const NAV = [
   { href: '/dashboard/settings',       label: 'Settings',       icon: Settings },
 ]
 
-export default function DashboardSidebar({ username, fullName, avatarUrl, planId = 'free' }: Props) {
+const ADMIN_NAV = { href: '/dashboard/admin', label: 'Superadmin', icon: ShieldCheck }
+
+export default function DashboardSidebar({ username, fullName, avatarUrl, planId = 'free', isAdmin = false }: Props) {
   const pathname  = usePathname()
   const router    = useRouter()
   const supabase  = createClient()
@@ -48,7 +51,7 @@ export default function DashboardSidebar({ username, fullName, avatarUrl, planId
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
-        {NAV.map(item => {
+        {(isAdmin ? [...NAV, ADMIN_NAV] : NAV).map(item => {
           const active = item.href === '/dashboard'
             ? pathname === '/dashboard'
             : pathname.startsWith(item.href)

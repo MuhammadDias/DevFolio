@@ -116,7 +116,7 @@ portfolio-platform/
 3.  **Setup Environment Variables**:
     Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda. Isi `OPENROUTER_API_KEY` untuk mengaktifkan fitur AI (opsional).
 4.  **Jalankan migration database** (Supabase Dashboard → SQL Editor), berurutan:
-    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`, `005_plans_and_quotas.sql`, `006_account_deletion.sql`.
+    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`, `005_plans_and_quotas.sql`, `006_account_deletion.sql`, `007_superadmin.sql`.
     Migration 003 membuat tabel education, certifications, CV, bucket storage `portfolio`, dan mengonversi level skill lama (1–5) ke 0–100.
 5.  **Run development server**:
     ```bash
@@ -144,6 +144,21 @@ portfolio-platform/
   ```
 - Tombol "Upgrade to Pro" di halaman Billing mengarah ke `NEXT_PUBLIC_UPGRADE_URL` (misalnya link WhatsApp).
 - Definisi tampilan paket ada di `lib/plans.ts`; samakan dengan tabel `plans` bila harga/batas diubah.
+
+---
+
+## 🛡️ Superadmin
+
+- Halaman `/dashboard/admin` (menu **Superadmin** hanya muncul untuk admin; user lain mendapat 404).
+- **Overview**: total user, user aktif, user Pro & konversi, Pro yang akan habis, akun ter-suspend, pemakaian AI, riwayat aksi admin.
+- **Users**: cari (email/username/nama), filter paket & status, ubah paket (Free/Pro 1–24 bulan), suspend/unsuspend dengan alasan, reset kuota AI.
+- **Suspend** menyembunyikan portfolio, CV, dan seluruh kontennya dari publik (juga lewat API) dan memblokir AI; pemilik tetap bisa login dan melihat alasannya.
+- Semua aksi lewat fungsi database yang mengecek hak admin dan tercatat di audit log.
+- Jadikan diri sendiri admin (sekali, di Supabase SQL Editor):
+  ```sql
+  select public.admin_grant('email-kamu@domain.com');
+  select public.admin_revoke('email@domain.com'); -- mencabut
+  ```
 
 ---
 
