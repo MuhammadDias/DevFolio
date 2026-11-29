@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { showToast } from '@/components/ui/toast'
 
 function GoogleIcon() {
   return (
@@ -51,7 +52,6 @@ function LoginForm() {
   const supabase = createClient()
 
   const [form, setForm]   = useState({ email: '', password: '' })
-  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [facebookLoading, setFacebookLoading] = useState(false)
@@ -62,23 +62,27 @@ function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setError(null); setLoading(true)
+    setLoading(true)
     try {
       const { error: err } = await supabase.auth.signInWithPassword({
         email: form.email, password: form.password,
       })
       if (err) throw err
+      showToast({ title: 'Berhasil Masuk', message: 'Mengarahkan ke dashboard...', variant: 'success' })
       router.push(redirectTo)
       router.refresh()
     } catch (err: any) {
-      setError(err.message === 'Invalid login credentials'
-        ? 'Invalid email or password.'
-        : err.message ?? 'Login failed.')
+      showToast({ 
+        title: 'Gagal Masuk', 
+        message: err.message === 'Invalid login credentials' ? 'Email atau password salah.' : (err.message ?? 'Login gagal.'), 
+        variant: 'error' 
+      })
     } finally { setLoading(false) }
   }
 
   async function handleGoogle() {
     setGoogleLoading(true)
+    showToast({ title: 'Mengarahkan...', message: 'Mengarahkan ke login Google...', variant: 'default' })
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${location.origin}/auth/callback?next=${redirectTo}` },
@@ -87,6 +91,7 @@ function LoginForm() {
 
   async function handleFacebook() {
     setFacebookLoading(true)
+    showToast({ title: 'Mengarahkan...', message: 'Mengarahkan ke login Facebook...', variant: 'default' })
     await supabase.auth.signInWithOAuth({
       provider: 'facebook',
       options: { redirectTo: `${location.origin}/auth/callback?next=${redirectTo}` },
@@ -103,12 +108,6 @@ function LoginForm() {
 
         <div className="card-dark">
           <h1 className="text-xl font-bold mb-6">Sign in</h1>
-
-          {error && (
-            <div className="mb-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
-              {error}
-            </div>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
             <button

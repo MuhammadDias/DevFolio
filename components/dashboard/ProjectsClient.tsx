@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { PortfolioItem } from '@/lib/types'
+import { showToast } from '@/components/ui/toast'
 
 interface Props {
   initialProjects: PortfolioItem[]
@@ -21,10 +22,9 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
   const [editing, setEditing]   = useState<PortfolioItem | null>(null)
   const [form, setForm]         = useState(EMPTY_FORM)
   const [saving, setSaving]     = useState(false)
-  const [error, setError]       = useState<string | null>(null)
 
   function openAdd() {
-    setEditing(null); setForm(EMPTY_FORM); setError(null); setShowForm(true)
+    setEditing(null); setForm(EMPTY_FORM); setShowForm(true)
   }
   function openEdit(p: PortfolioItem) {
     setEditing(p)
@@ -35,7 +35,7 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
       tech_stack: (p.tech_stack ?? []).join(', '),
       order_index: p.order_index, is_featured: p.is_featured,
     })
-    setError(null); setShowForm(true)
+    setShowForm(true)
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -44,7 +44,7 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
   }
 
   async function handleSave(e: React.FormEvent) {
-    e.preventDefault(); setSaving(true); setError(null)
+    e.preventDefault(); setSaving(true)
     try {
       const payload = {
         ...form,
@@ -56,22 +56,30 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
           .from('portfolio_items').update(payload).eq('id', editing.id).select().single()
         if (err) throw err
         setProjects(prev => prev.map(p => p.id === editing.id ? data : p))
+        showToast({ title: 'Diperbarui', message: 'Proyek berhasil diperbarui.', variant: 'success' })
       } else {
         const { data, error: err } = await supabase
           .from('portfolio_items').insert(payload).select().single()
         if (err) throw err
         setProjects(prev => [...prev, data])
+        showToast({ title: 'Ditambahkan', message: 'Proyek baru berhasil ditambahkan.', variant: 'success' })
       }
       setShowForm(false)
     } catch (err: any) {
-      setError(err.message)
+      showToast({ title: 'Gagal Menyimpan', message: err.message ?? 'Terjadi kesalahan.', variant: 'error' })
     } finally { setSaving(false) }
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this project?')) return
-    await supabase.from('portfolio_items').delete().eq('id', id)
-    setProjects(prev => prev.filter(p => p.id !== id))
+    try {
+      const { error: err } = await supabase.from('portfolio_items').delete().eq('id', id)
+      if (err) throw err
+      setProjects(prev => prev.filter(p => p.id !== id))
+      showToast({ title: 'Dihapus', message: 'Proyek berhasil dihapus.', variant: 'success' })
+    } catch (err: any) {
+      showToast({ title: 'Gagal Menghapus', message: err.message, variant: 'error' })
+    }
   }
 
   return (
@@ -86,7 +94,6 @@ export default function ProjectsClient({ initialProjects, userId }: Props) {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-2xl border border-black/10 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-black mb-4">{editing ? 'Edit Project' : 'Add Project'}</h2>
-            {error && <p className="text-red-400 text-sm mb-3">{error}</p>}
             <form onSubmit={handleSave} className="space-y-3">
               <div>
                 <label className="block text-xs text-black/60 mb-1">Title *</label>

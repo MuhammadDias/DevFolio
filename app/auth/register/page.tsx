@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { showToast } from '@/components/ui/toast'
 
 function GoogleIcon() {
   return (
@@ -49,7 +50,6 @@ export default function RegisterPage() {
   const supabase = createClient()
 
   const [form, setForm]   = useState({ username: '', email: '', password: '', confirm: '' })
-  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [facebookLoading, setFacebookLoading] = useState(false)
@@ -61,16 +61,15 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setError(null)
 
     if (form.password !== form.confirm) {
-      setError('Passwords do not match.'); return
+      showToast({ title: 'Pendaftaran Gagal', message: 'Password tidak cocok.', variant: 'error' }); return
     }
     if (form.username.length < 3) {
-      setError('Username must be at least 3 characters.'); return
+      showToast({ title: 'Pendaftaran Gagal', message: 'Username minimal 3 karakter.', variant: 'error' }); return
     }
     if (!/^[a-z0-9_-]+$/.test(form.username)) {
-      setError('Username can only contain lowercase letters, numbers, _ and -.'); return
+      showToast({ title: 'Pendaftaran Gagal', message: 'Username hanya boleh berisi huruf kecil, angka, _ dan -.', variant: 'error' }); return
     }
 
     setLoading(true)
@@ -82,7 +81,11 @@ export default function RegisterPage() {
         .eq('username', form.username)
         .maybeSingle()
 
-      if (existing) { setError('Username is already taken.'); return }
+      if (existing) {
+        showToast({ title: 'Username Terpakai', message: 'Username sudah digunakan oleh orang lain.', variant: 'warning' })
+        setLoading(false)
+        return
+      }
 
       const { error: signUpError } = await supabase.auth.signUp({
         email:    form.email,
@@ -92,9 +95,10 @@ export default function RegisterPage() {
 
       if (signUpError) throw signUpError
 
+      showToast({ title: 'Pendaftaran Berhasil', message: 'Akun berhasil dibuat!', variant: 'success' })
       router.push('/dashboard?welcome=1')
     } catch (err: any) {
-      setError(err.message ?? 'Registration failed. Please try again.')
+      showToast({ title: 'Pendaftaran Gagal', message: err.message ?? 'Terjadi kesalahan saat mendaftar.', variant: 'error' })
     } finally {
       setLoading(false)
     }
@@ -103,12 +107,15 @@ export default function RegisterPage() {
   async function handleOAuth(provider: 'google' | 'facebook') {
     if (provider === 'google') setGoogleLoading(true)
     if (provider === 'facebook') setFacebookLoading(true)
+
+    showToast({ title: 'Mengarahkan...', message: `Mengarahkan ke penyedia login ${provider === 'google' ? 'Google' : 'Facebook'}...`, variant: 'default' })
+
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${location.origin}/auth/callback?next=/dashboard?welcome=1` },
     })
     if (oauthError) {
-      setError(oauthError.message)
+      showToast({ title: 'Login Gagal', message: oauthError.message, variant: 'error' })
       setGoogleLoading(false)
       setFacebookLoading(false)
     }
@@ -124,12 +131,6 @@ export default function RegisterPage() {
 
         <div className="card-dark">
           <h1 className="text-xl font-bold mb-6">Create an account</h1>
-
-          {error && (
-            <div className="mb-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
-              {error}
-            </div>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
             <button onClick={() => handleOAuth('google')} disabled={googleLoading} className="btn-secondary w-full">

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Experience } from '@/lib/types'
+import { showToast } from '@/components/ui/toast'
 
 interface Props { initialExperiences: Experience[]; userId: string }
 
@@ -52,18 +53,27 @@ export default function ExperiencesClient({ initialExperiences, userId }: Props)
       if (editing) {
         const { data } = await supabase.from('experiences').update(payload).eq('id', editing.id).select().single()
         setExperiences(prev => prev.map(ex => ex.id === editing.id ? data : ex))
+        showToast({ title: 'Diperbarui', message: 'Pengalaman berhasil diperbarui.', variant: 'success' })
       } else {
         const { data } = await supabase.from('experiences').insert(payload).select().single()
         setExperiences(prev => [data, ...prev])
+        showToast({ title: 'Ditambahkan', message: 'Pengalaman berhasil ditambahkan.', variant: 'success' })
       }
       setShowForm(false)
+    } catch (err: any) {
+      showToast({ title: 'Gagal Menyimpan', message: err.message ?? 'Terjadi kesalahan.', variant: 'error' })
     } finally { setSaving(false) }
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this experience?')) return
-    await supabase.from('experiences').delete().eq('id', id)
-    setExperiences(prev => prev.filter(ex => ex.id !== id))
+    try {
+      await supabase.from('experiences').delete().eq('id', id)
+      setExperiences(prev => prev.filter(ex => ex.id !== id))
+      showToast({ title: 'Dihapus', message: 'Pengalaman berhasil dihapus.', variant: 'success' })
+    } catch (err: any) {
+      showToast({ title: 'Gagal Menghapus', message: err.message, variant: 'error' })
+    }
   }
 
   return (

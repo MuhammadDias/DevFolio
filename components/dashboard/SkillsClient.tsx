@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Skill } from '@/lib/types'
+import { showToast } from '@/components/ui/toast'
 
 interface Props { initialSkills: Skill[]; userId: string }
 
@@ -36,18 +37,27 @@ export default function SkillsClient({ initialSkills, userId }: Props) {
       if (editing) {
         const { data } = await supabase.from('skills').update(payload).eq('id', editing.id).select().single()
         setSkills(prev => prev.map(s => s.id === editing.id ? data : s))
+        showToast({ title: 'Diperbarui', message: 'Keahlian berhasil diperbarui.', variant: 'success' })
       } else {
         const { data } = await supabase.from('skills').insert(payload).select().single()
         setSkills(prev => [...prev, data])
+        showToast({ title: 'Ditambahkan', message: 'Keahlian berhasil ditambahkan.', variant: 'success' })
       }
       setShowForm(false)
+    } catch (err: any) {
+      showToast({ title: 'Gagal Menyimpan', message: err.message, variant: 'error' })
     } finally { setSaving(false) }
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this skill?')) return
-    await supabase.from('skills').delete().eq('id', id)
-    setSkills(prev => prev.filter(s => s.id !== id))
+    try {
+      await supabase.from('skills').delete().eq('id', id)
+      setSkills(prev => prev.filter(s => s.id !== id))
+      showToast({ title: 'Dihapus', message: 'Keahlian berhasil dihapus.', variant: 'success' })
+    } catch (err: any) {
+      showToast({ title: 'Gagal Menghapus', message: err.message, variant: 'error' })
+    }
   }
 
   // Group by category

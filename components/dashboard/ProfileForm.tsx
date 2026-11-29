@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { Profile } from '@/lib/types'
+import { showToast } from '@/components/ui/toast'
 
 interface Props { profile: Profile | null }
 
@@ -23,7 +24,6 @@ export default function ProfileForm({ profile }: Props) {
     map_lng: profile?.map_lng != null ? String(profile.map_lng) : '',
   })
   const [status, setStatus]   = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [message, setMessage] = useState('')
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
@@ -45,10 +45,12 @@ export default function ProfileForm({ profile }: Props) {
         .update(payload)
         .eq('id', user!.id)
       if (error) throw error
-      setStatus('saved'); setMessage('Profile saved!')
+      setStatus('saved')
+      showToast({ title: 'Tersimpan', message: 'Profil berhasil diperbarui!', variant: 'success' })
       setTimeout(() => setStatus('idle'), 2500)
     } catch (err: any) {
-      setStatus('error'); setMessage(err.message)
+      setStatus('error')
+      showToast({ title: 'Gagal Menyimpan', message: err.message ?? 'Gagal menyimpan perubahan profil.', variant: 'error' })
     }
   }
 
@@ -128,11 +130,6 @@ export default function ProfileForm({ profile }: Props) {
         <button type="submit" disabled={status === 'saving'} className="btn-primary">
           {status === 'saving' ? 'Saving…' : 'Save Changes'}
         </button>
-        {message && (
-          <span className={`text-sm ${status === 'saved' ? 'text-violet-700' : 'text-red-500'}`}>
-            {message}
-          </span>
-        )}
       </div>
     </form>
   )
