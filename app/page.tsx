@@ -287,6 +287,8 @@ export default async function HomePage() {
               <a href="#features" className="hover:text-violet-700">Features</a>
               <a href="#pricing" className="hover:text-violet-700">Pricing</a>
               <a href="#faq" className="hover:text-violet-700">FAQ</a>
+              <Link href="/terms" className="hover:text-violet-700">Terms</Link>
+              <Link href="/privacy" className="hover:text-violet-700">Privacy</Link>
               <Link href="/auth/login" className="hover:text-violet-700">Sign in</Link>
             </div>
           </div>

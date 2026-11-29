@@ -85,6 +85,9 @@ portfolio-platform/
 - **Toggle "In CV"**: Pilih item mana yang masuk ke CV langsung dari daftar.
 - **Collapsible Sidebar**: Sidebar yang bisa dibuka-tutup untuk kenyamanan kerja (Desktop & Mobile).
 
+- **Akun**: lupa/reset password lewat email, ganti password, export semua data (JSON), dan hapus akun permanen (Dashboard → Settings).
+- **Legal**: halaman `/terms` dan `/privacy` (UU PDP). Isi `NEXT_PUBLIC_CONTACT_EMAIL` untuk alamat kontak.
+
 ### 3. CV Builder (ATS-friendly)
 - CV satu kolom yang dibangun otomatis dari data portfolio, bisa diunduh sebagai PDF (teks bisa diseleksi).
 - Detail khusus CV: headline, target role, ringkasan, bahasa yang dikuasai, judul section EN/ID, urutan pendidikan, sembunyikan nomor HP di CV publik.
@@ -113,7 +116,7 @@ portfolio-platform/
 3.  **Setup Environment Variables**:
     Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda. Isi `OPENROUTER_API_KEY` untuk mengaktifkan fitur AI (opsional).
 4.  **Jalankan migration database** (Supabase Dashboard → SQL Editor), berurutan:
-    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`, `005_plans_and_quotas.sql`.
+    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`, `005_plans_and_quotas.sql`, `006_account_deletion.sql`.
     Migration 003 membuat tabel education, certifications, CV, bucket storage `portfolio`, dan mengonversi level skill lama (1–5) ke 0–100.
 5.  **Run development server**:
     ```bash

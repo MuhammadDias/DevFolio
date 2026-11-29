@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { safeImageSrc } from '@/lib/safeUrl'
-import { Award, Briefcase, CreditCard, ExternalLink, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
+import { Award, Briefcase, CreditCard, ExternalLink, Settings, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
 
 interface Props {
   username: string
@@ -23,6 +23,7 @@ const NAV = [
   { href: '/dashboard/certifications', label: 'Certifications', icon: Award },
   { href: '/dashboard/cv',             label: 'CV Builder',     icon: FileUser },
   { href: '/dashboard/billing',        label: 'Plan & Billing', icon: CreditCard },
+  { href: '/dashboard/settings',       label: 'Settings',       icon: Settings },
 ]
 
 export default function DashboardSidebar({ username, fullName, avatarUrl, planId = 'free' }: Props) {
