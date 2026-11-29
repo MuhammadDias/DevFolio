@@ -113,12 +113,34 @@ portfolio-platform/
 3.  **Setup Environment Variables**:
     Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda. Isi `OPENROUTER_API_KEY` untuk mengaktifkan fitur AI (opsional).
 4.  **Jalankan migration database** (Supabase Dashboard → SQL Editor), berurutan:
-    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`.
+    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`, `005_plans_and_quotas.sql`.
     Migration 003 membuat tabel education, certifications, CV, bucket storage `portfolio`, dan mengonversi level skill lama (1–5) ke 0–100.
 5.  **Run development server**:
     ```bash
     npm run dev
     ```
+
+---
+
+## 💳 Paket (Free / Pro)
+
+| | Free | Pro (Rp 29.000/bulan, Rp 249.000/tahun) |
+|---|---|---|
+| Project | 6 | Tanpa batas |
+| Varian CV | 1 | 10 |
+| AI per bulan | 5 | 100 |
+| Storage gambar | 20 MB | 1 GB |
+| Branding "Made with DevFolio" | Tampil | Tidak |
+
+- Batasan dicek di **database** (migration 005: trigger, fungsi `consume_ai_credit`, policy storage), jadi tidak bisa dilewati lewat API.
+- Data tidak dihapus saat turun paket; hanya penambahan baru yang dibatasi.
+- Selama payment gateway belum terpasang, aktifkan Pro manual dari Supabase SQL Editor:
+  ```sql
+  select public.admin_set_plan('email@user.com', 'pro', 12); -- 12 bulan
+  select public.admin_set_plan('email@user.com', 'free');    -- kembali ke Free
+  ```
+- Tombol "Upgrade to Pro" di halaman Billing mengarah ke `NEXT_PUBLIC_UPGRADE_URL` (misalnya link WhatsApp).
+- Definisi tampilan paket ada di `lib/plans.ts`; samakan dengan tabel `plans` bila harga/batas diubah.
 
 ---
 

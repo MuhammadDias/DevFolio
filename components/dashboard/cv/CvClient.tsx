@@ -13,9 +13,12 @@ interface Props {
   username: string
   initialForm: CvForm
   initialVariants: CvVariant[]
+  variantLimit?: number | null
+  /** Free plan: the CV carries a small "Made with DevFolio" footer. */
+  branding?: boolean
 }
 
-export default function CvClient({ userId, username, initialForm, initialVariants }: Props) {
+export default function CvClient({ userId, username, initialForm, initialVariants, variantLimit = null, branding = false }: Props) {
   const supabase = useSupabase()
   const [variants, setVariants] = useState(initialVariants)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -36,10 +39,10 @@ export default function CvClient({ userId, username, initialForm, initialVariant
     <div className="grid gap-6 xl:grid-cols-2">
       <div className="space-y-6">
         <CvProfileForm userId={userId} username={username} initial={initialForm} variants={variants} onSaved={refreshPreview} />
-        <CvVariantsPanel userId={userId} username={username} variants={variants} onChanged={reloadVariants} />
+        <CvVariantsPanel userId={userId} username={username} variants={variants} onChanged={reloadVariants} limit={variantLimit} />
       </div>
       <div className="xl:sticky xl:top-4 xl:self-start">
-        <CvPreviewPanel userId={userId} username={username} variants={variants} refreshKey={refreshKey} />
+        <CvPreviewPanel userId={userId} username={username} variants={variants} refreshKey={refreshKey} branding={branding} />
       </div>
     </div>
   )

@@ -9,11 +9,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!user) redirect('/auth/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('username, full_name, avatar_url')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { data: planId }] = await Promise.all([
+    supabase.from('profiles').select('username, full_name, avatar_url').eq('id', user.id).single(),
+    supabase.rpc('current_plan_id', { uid: user.id }),
+  ])
 
   return (
     <DashboardShell
@@ -22,6 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           username={profile?.username ?? ''}
           fullName={profile?.full_name ?? ''}
           avatarUrl={profile?.avatar_url ?? null}
+          planId={typeof planId === 'string' ? planId : 'free'}
         />
       }
     >

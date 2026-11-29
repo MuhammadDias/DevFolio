@@ -6,6 +6,7 @@ import { HeroScrollDemo } from '@/components/demo/container-scroll-animation-dem
 import { GridPattern } from '@/components/ui/grid-pattern'
 import { cn } from '@/lib/utils'
 import { TestimonialsVariant } from '@/components/demo/animated-cards-stack-demo'
+import PlanCards from '@/components/pricing/PlanCards'
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -31,217 +32,263 @@ export default async function HomePage() {
       />
 
       <main className="relative z-10 mx-auto max-w-[1400px] px-4 py-8 sm:px-6 md:px-10 md:py-12">
-        <nav className="mb-16 flex items-center justify-between">
-          <h1 className="text-2xl font-black tracking-tight">
+        <nav className="mb-16 flex items-center justify-between gap-4">
+          <span className="text-2xl font-black tracking-tight">
             <span>dev</span>
             <span className="text-violet-700">folio</span>
-          </h1>
-          <div className="flex gap-4">
-            <Link href="/auth/login" className="px-4 py-2 text-sm font-medium text-black/65 transition hover:text-violet-700">
+          </span>
+          <div className="hidden items-center gap-8 text-sm font-medium text-black/65 md:flex">
+            <a href="#features" className="transition hover:text-violet-700">Features</a>
+            <a href="#how-it-works" className="transition hover:text-violet-700">How it works</a>
+            <a href="#pricing" className="transition hover:text-violet-700">Pricing</a>
+            <a href="#faq" className="transition hover:text-violet-700">FAQ</a>
+          </div>
+          <div className="flex gap-2 sm:gap-4">
+            <Link href="/auth/login" className="px-3 py-2 text-sm font-medium text-black/65 transition hover:text-violet-700 sm:px-4">
               Sign in
             </Link>
-            <Link href="/auth/register" className="rounded-full bg-violet-600 px-5 py-2 text-sm font-semibold text-white hover:bg-violet-700 transition">
+            <Link href="/auth/register" className="rounded-full bg-violet-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-violet-700">
               Get started
             </Link>
           </div>
         </nav>
 
         <section className="relative mb-24 flex min-h-[78svh] items-center py-8 md:min-h-[82svh]">
-          <div className="pointer-events-none absolute inset-0 hidden lg:block">
-            <div className="absolute right-[3%] top-[6%] w-[340px] -rotate-[6deg] rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-100/85 to-fuchsia-100/80 p-5 shadow-[0_20px_40px_rgba(124,58,237,0.12)]">
-              <p className="text-3xl font-semibold leading-tight">
-                We deliver <span className="rounded-lg bg-violet-500 px-2 text-white">meaningful</span> digital
-                solutions
+          {/* Product preview cards */}
+          <div className="pointer-events-none absolute inset-0 hidden xl:block" aria-hidden="true">
+            <div className="absolute right-[4%] top-[4%] w-[340px] -rotate-[5deg] rounded-2xl border border-black/10 bg-white/95 p-5 shadow-[0_20px_40px_rgba(0,0,0,0.12)]">
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500" />
+                <div>
+                  <p className="font-semibold">Your Name</p>
+                  <p className="text-xs text-black/50">Frontend Developer</p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="h-16 rounded-lg bg-violet-100" />
+                <div className="h-16 rounded-lg bg-fuchsia-100" />
+              </div>
+              <p className="mt-3 inline-flex rounded-full border border-violet-300 bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700">
+                devfolio/yourname
               </p>
-              <span className="mt-4 inline-flex rounded-full border border-violet-300 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
-                HTML
-              </span>
             </div>
-            <div className="absolute right-[6%] top-[46%] w-[370px] rotate-[2deg] rounded-2xl border border-black/10 bg-[#0f0f14] p-6 text-white shadow-[0_20px_45px_rgba(0,0,0,0.25)]">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/60">01</p>
-              <p className="mt-3 text-4xl font-semibold leading-tight">Creative Digital Services</p>
+            <div className="absolute right-[7%] top-[40%] w-[300px] rotate-[3deg] rounded-xl border border-black/10 bg-white p-5 shadow-[0_20px_45px_rgba(0,0,0,0.18)]">
+              <p className="text-lg font-bold leading-none">Your Name</p>
+              <p className="mt-1 text-[11px] text-black/50">hello@you.dev | github.com/you</p>
+              <p className="mt-3 border-b border-black pb-0.5 text-[10px] font-bold uppercase tracking-widest">Work Experience</p>
+              <div className="mt-2 space-y-1.5">
+                <div className="h-1.5 w-11/12 rounded bg-black/15" />
+                <div className="h-1.5 w-4/5 rounded bg-black/15" />
+                <div className="h-1.5 w-3/4 rounded bg-black/15" />
+              </div>
+              <div className="mt-3 flex gap-1.5">
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">ATS-friendly</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">1 page ✓</span>
+              </div>
             </div>
-            <div className="absolute right-[8%] top-[75%] w-[300px] -rotate-[3deg] rounded-2xl border border-black/10 bg-white/90 p-4 shadow-[0_14px_35px_rgba(0,0,0,0.12)]">
-              <p className="text-xs uppercase tracking-[0.25em] text-black/45">Our Services</p>
-              <p className="mt-2 text-sm font-semibold">01 Frontend</p>
+            <div className="absolute right-[2%] top-[76%] w-[290px] -rotate-[2deg] rounded-2xl border border-black/10 bg-[#0f0f14] p-4 text-white shadow-[0_14px_35px_rgba(0,0,0,0.25)]">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-300">
+                <SparkIcon className="h-3.5 w-3.5" /> AI writing assistant
+              </p>
+              <p className="mt-2 text-sm leading-snug text-white/85">“Built a multi-user portfolio platform with Next.js and Supabase…”</p>
             </div>
           </div>
 
           <div className="relative z-10 w-full py-6 md:py-10">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-300 bg-violet-100 px-4 py-1.5">
               <SparkIcon className="h-3.5 w-3.5 text-violet-700" />
-              <span className="text-xs font-bold uppercase tracking-wider text-violet-700">Build Your Public Portfolio</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-violet-700">Portfolio + ATS CV in one place</span>
             </div>
             <h1 className="mb-6 max-w-4xl text-5xl font-black tracking-tight sm:text-6xl md:text-7xl">
-              Build a portfolio that
+              Your portfolio and CV,
               <br />
-              <span className="bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-transparent">represents you professionally</span>
+              <span className="bg-gradient-to-r from-violet-600 to-fuchsia-500 bg-clip-text text-transparent">ready in minutes</span>
             </h1>
             <p className="mb-10 max-w-2xl text-base text-black/65 md:text-xl">
-              Create a personal page to share your work, experience, and skills in a clean format that is easy to browse on any device.
+              Publish a clean portfolio page, turn the same data into an ATS-friendly CV, and let AI write project descriptions and CV bullet points for you.
             </p>
             <div className="flex flex-wrap gap-4">
               <Link href="/auth/register" className="group inline-flex items-center gap-2 rounded-full bg-violet-600 px-8 py-4 font-semibold text-white transition hover:bg-violet-700">
                 Create your portfolio free
                 <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
-              <Link href="#features" className="rounded-full border border-black/20 bg-white/80 px-8 py-4 font-semibold hover:bg-black/5 transition">
-                See features
-              </Link>
+              <a href="#pricing" className="rounded-full border border-black/20 bg-white/80 px-8 py-4 font-semibold transition hover:bg-black/5">
+                See pricing
+              </a>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-4 text-sm text-black/55">
-              <span className="inline-flex items-center gap-2"><CheckIcon className="h-4 w-4 text-violet-700" /> No credit card required</span>
-              <span className="inline-flex items-center gap-2"><CheckIcon className="h-4 w-4 text-violet-700" /> Free starter plan</span>
+              <span className="inline-flex items-center gap-2"><CheckIcon className="h-4 w-4 text-violet-700" /> Free plan, no credit card</span>
+              <span className="inline-flex items-center gap-2"><CheckIcon className="h-4 w-4 text-violet-700" /> PDF CV download</span>
+              <span className="inline-flex items-center gap-2"><CheckIcon className="h-4 w-4 text-violet-700" /> Works on any device</span>
             </div>
           </div>
         </section>
 
-        <section className="-mt-20 mb-20 relative z-20">
+        <section className="relative z-20 -mt-20 mb-20">
           <HeroScrollDemo />
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" className="mb-28 scroll-mt-8">
+          <div className="mb-12 text-center">
+            <h2 className="mb-4 text-3xl font-bold md:text-4xl">From sign-up to a shareable link in 3 steps</h2>
+            <p className="mx-auto max-w-2xl text-black/60">Fill in your details once. DevFolio keeps your portfolio and your CV in sync.</p>
+          </div>
+          <ol className="grid gap-6 md:grid-cols-3">
+            {[
+              { title: 'Claim your username', desc: 'Sign up with email, Google or Facebook and get your own page at devfolio/yourname.' },
+              { title: 'Add your work', desc: 'Projects, experience, education, skills and certificates. Paste a GitHub link and AI drafts the description.' },
+              { title: 'Share and apply', desc: 'Send your portfolio link and download a one-page, ATS-friendly CV tailored to the job.' },
+            ].map((step, i) => (
+              <li key={step.title} className="rounded-2xl border border-black/10 bg-[#f6f6f6] p-6">
+                <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-violet-600 text-sm font-bold text-white">{i + 1}</span>
+                <h3 className="mb-2 text-xl font-bold">{step.title}</h3>
+                <p className="leading-relaxed text-black/60">{step.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="mb-28 scroll-mt-8">
+          <div className="mb-12 text-center">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300 bg-violet-100 px-4 py-1.5">
+              <GiftIcon className="h-3.5 w-3.5 text-violet-700" />
+              <span className="text-xs font-bold uppercase text-violet-700">Why DevFolio?</span>
+            </div>
+            <h2 className="mb-4 text-3xl font-bold md:text-4xl">More than a portfolio template</h2>
+            <p className="mx-auto max-w-2xl text-black/60">Everything a student, fresh graduate or developer needs to get noticed.</p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[
+              { title: 'Public portfolio page', desc: 'Projects with images and live links, experience timeline, education, certificates and skills, all on one responsive page.', icon: <RocketIcon className="h-5 w-5" /> },
+              { title: 'ATS-friendly CV builder', desc: 'A clean single-column CV generated from your portfolio data. Download it as a PDF with real, selectable text.', icon: <EditIcon className="h-5 w-5" /> },
+              { title: 'AI writing assistant', desc: 'Turn a GitHub README into a project description and get concise CV bullet points focused on the role you want.', icon: <SparkIcon className="h-5 w-5" /> },
+              { title: 'CV variants per job', desc: 'One CV for developer roles, another for design. Pick the projects and experience each version shows.', icon: <CompassIcon className="h-5 w-5" /> },
+              { title: 'CV quality checks', desc: 'Page count, clichés, temporary links and missing skills are flagged before a recruiter sees them.', icon: <StarIcon className="h-5 w-5" /> },
+              { title: 'Secure by default', desc: 'Your data is isolated per account with row-level security. Only you can edit your portfolio.', icon: <ShieldIcon className="h-5 w-5" /> },
+            ].map((feature) => (
+              <div key={feature.title} className="flex items-start gap-4 rounded-xl border border-black/10 bg-[#f6f6f6] p-5 transition hover:border-violet-300">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-700">
+                  {feature.icon}
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">{feature.title}</h3>
+                  <p className="text-sm leading-relaxed text-black/60">{feature.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Why portfolio section */}
         <section className="mb-28">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Why a portfolio matters</h2>
-            <p className="text-black/60 max-w-2xl mx-auto">A good portfolio helps people quickly understand what you do and what you can deliver.</p>
+          <div className="mb-12 text-center">
+            <h2 className="mb-4 text-3xl font-bold md:text-4xl">Why a portfolio matters</h2>
+            <p className="mx-auto max-w-2xl text-black/60">A good portfolio helps people quickly understand what you do and what you can deliver.</p>
           </div>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid gap-6 md:grid-cols-3">
             {[
-              {
-                title: "Stand out from the crowd",
-                desc: "90% of developers use the same resume template. A portfolio shows your unique value.",
-                icon: <StarIcon className="w-6 h-6" />
-              },
-              {
-                title: "Proof of skills, not just words",
-                desc: "Showcase live projects, case studies, and code snippets — tangible evidence of your expertise.",
-                icon: <CodeIcon className="w-6 h-6" />
-              },
-              {
-                title: "Control your narrative",
-                desc: "Tell your career story your way. Highlight the projects you're proud of, not just job titles.",
-                icon: <CompassIcon className="w-6 h-6" />
-              }
-            ].map((item, i) => (
-              <div key={i} className="rounded-2xl border border-black/10 bg-[#f6f6f6] p-6 transition-all hover:-translate-y-1 hover:border-violet-300">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-                  {item.icon}
-                </div>
-                <h3 className="text-xl font-bold mb-2">{item.title}</h3>
-                <p className="text-black/60 leading-relaxed">{item.desc}</p>
+              { title: 'Stand out from the crowd', desc: 'Most applicants send the same resume template. A portfolio shows your unique value.', icon: <StarIcon className="h-6 w-6" /> },
+              { title: 'Proof of skills, not just words', desc: 'Live projects and source code are tangible evidence of what you can build.', icon: <CodeIcon className="h-6 w-6" /> },
+              { title: 'Control your narrative', desc: 'Tell your story your way and highlight the work you are proud of.', icon: <CompassIcon className="h-6 w-6" /> },
+            ].map((item) => (
+              <div key={item.title} className="rounded-2xl border border-black/10 bg-[#f6f6f6] p-6 transition-all hover:-translate-y-1 hover:border-violet-300">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 text-violet-700">{item.icon}</div>
+                <h3 className="mb-2 text-xl font-bold">{item.title}</h3>
+                <p className="leading-relaxed text-black/60">{item.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Features / Kelebihan DevFolio - tanpa emoji */}
-        <section id="features" className="mb-28">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-violet-100 border border-violet-300 rounded-full px-4 py-1.5 mb-4">
-              <GiftIcon className="w-3.5 h-3.5 text-violet-700" />
-              <span className="text-violet-700 text-xs font-bold uppercase">Why DevFolio?</span>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">More than just a template</h2>
-            <p className="text-black/60 max-w-2xl mx-auto">Everything needed to publish and maintain a modern portfolio page.</p>
+        {/* Pricing */}
+        <section id="pricing" className="mb-28 scroll-mt-8">
+          <div className="mb-10 text-center">
+            <h2 className="mb-4 text-3xl font-bold md:text-4xl">Simple pricing</h2>
+            <p className="mx-auto max-w-2xl text-black/60">Start free. Upgrade when you are ready to apply seriously.</p>
           </div>
-          <div className="grid md:grid-cols-2 gap-8">
-            {[
-              {
-                title: "Instant deployment",
-                desc: "Get a live link (yourname.devfolio.app) in seconds after signup. No configuration needed.",
-                icon: <RocketIcon className="w-5 h-5" />
-              },
-              {
-                title: "Spotify-inspired themes",
-                desc: "Dark, elegant, and customizable. Choose from multiple color schemes to match your brand.",
-                icon: <PaletteIcon className="w-5 h-5" />
-              },
-              {
-                title: "Private by default",
-                desc: "Row-level security ensures your data is isolated. You control who sees what.",
-                icon: <ShieldIcon className="w-5 h-5" />
-              },
-              {
-                title: "Fully responsive",
-                desc: "Looks stunning on desktop, tablet, and mobile — recruiters will browse on any device.",
-                icon: <PhoneIcon className="w-5 h-5" />
-              },
-              {
-                title: "Built-in blog & projects",
-                desc: "Showcase your writing and coding projects in one place. Add tags, images, and live demos.",
-                icon: <EditIcon className="w-5 h-5" />
-              },
-              {
-                title: "Easy customization",
-                desc: "Edit directly via dashboard — no Git, no hosting hassle. Change colors, fonts, and layout.",
-                icon: <SettingsIcon className="w-5 h-5" />
-              }
-            ].map((feature, i) => (
-              <div key={i} className="flex gap-4 items-start bg-[#f6f6f6] rounded-xl p-5 border border-black/10 hover:border-violet-300 transition">
-                <div className="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center text-violet-700 shrink-0 mt-0.5">
-                  {feature.icon}
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg">{feature.title}</h3>
-                  <p className="text-black/60 text-sm leading-relaxed">{feature.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <PlanCards
+            ctas={{
+              free: { label: 'Start for free', href: '/auth/register' },
+              pro: { label: 'Start free, upgrade anytime', href: '/auth/register' },
+            }}
+          />
         </section>
 
         {/* Technology stack */}
         <section className="mb-28 rounded-3xl border border-black/10 bg-[#f6f6f6] p-8 md:p-12">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-bold mb-3">Built with modern stack</h2>
-            <p className="text-black/60">Reliable, fast, and developer‑friendly technology</p>
+          <div className="mb-10 text-center">
+            <h2 className="mb-3 text-3xl font-bold">Built with a modern stack</h2>
+            <p className="text-black/60">Reliable, fast and secure technology</p>
           </div>
           <div className="flex flex-wrap justify-center gap-8">
             {[
-              { name: "Next.js", desc: "React framework", icon: NextJsIcon },
-              { name: "Supabase", desc: "Postgres + Auth", icon: SupabaseIcon },
-              { name: "Tailwind CSS", desc: "Utility-first CSS", icon: TailwindIcon },
-              { name: "TypeScript", desc: "Type safety", icon: TypeScriptIcon },
-              { name: "Vercel", desc: "Global edge network", icon: VercelIcon }
+              { name: 'Next.js', desc: 'React framework', icon: NextJsIcon },
+              { name: 'Supabase', desc: 'Postgres + Auth', icon: SupabaseIcon },
+              { name: 'Tailwind CSS', desc: 'Utility-first CSS', icon: TailwindIcon },
+              { name: 'TypeScript', desc: 'Type safety', icon: TypeScriptIcon },
             ].map((tech) => (
-              <div key={tech.name} className="text-center group flex flex-col items-center w-32">
-                <div className="w-16 h-16 rounded-2xl bg-white border border-black/10 flex items-center justify-center text-2xl font-bold mb-4 shadow-sm group-hover:shadow-[0_15px_35px_-10px_rgba(124,58,237,0.35)] group-hover:scale-110 group-hover:-translate-y-2 group-hover:border-violet-300 group-hover:bg-violet-50 transition-all duration-300 ease-out">
-                  <tech.icon className="w-8 h-8 group-hover:text-violet-700 transition-colors" />
+              <div key={tech.name} className="group flex w-32 flex-col items-center text-center">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-black/10 bg-white text-2xl font-bold shadow-sm transition-all duration-300 ease-out group-hover:-translate-y-2 group-hover:scale-110 group-hover:border-violet-300 group-hover:bg-violet-50 group-hover:shadow-[0_15px_35px_-10px_rgba(124,58,237,0.35)]">
+                  <tech.icon className="h-8 w-8 transition-colors group-hover:text-violet-700" />
                 </div>
-                <div className="font-semibold text-sm text-black/80 group-hover:text-violet-700 transition-colors">{tech.name}</div>
-                <div className="text-black/50 text-xs mt-1">{tech.desc}</div>
+                <div className="text-sm font-semibold text-black/80 transition-colors group-hover:text-violet-700">{tech.name}</div>
+                <div className="mt-1 text-xs text-black/50">{tech.desc}</div>
               </div>
             ))}
           </div>
-          <div className="mt-8 text-center text-black/55 text-sm">
-            + Row Level Security, realtime subscriptions, file storage, and more.
-          </div>
+          <div className="mt-8 text-center text-sm text-black/55">+ Row-level security, file storage, PDF generation and AI writing.</div>
         </section>
 
         {/* Testimonial / Social proof */}
-        <div className="mb-28 -mx-4 sm:-mx-6 md:-mx-10 rounded-[2rem] border border-black/5 shadow-sm">
+        <div className="-mx-4 mb-28 rounded-[2rem] border border-black/5 shadow-sm sm:-mx-6 md:-mx-10">
           <TestimonialsVariant />
         </div>
 
+        {/* FAQ */}
+        <section id="faq" className="mx-auto mb-28 max-w-3xl scroll-mt-8">
+          <h2 className="mb-8 text-center text-3xl font-bold md:text-4xl">Frequently asked questions</h2>
+          <div className="space-y-3">
+            {[
+              { q: 'Is the free plan really free?', a: 'Yes. You get a public portfolio, up to 6 projects, an ATS-friendly CV with PDF download and 5 AI requests every month, without a credit card.' },
+              { q: 'What do I get with Pro?', a: 'Unlimited projects, up to 10 CV variants, 100 AI requests per month, 1 GB of image storage and no DevFolio branding on your portfolio and CV. Visitor analytics, custom domains and premium themes are coming next.' },
+              { q: 'What happens to my data if I stop paying?', a: 'Nothing is deleted. Your account moves back to the Free plan; existing projects and CV variants stay, you just cannot add more above the free limits.' },
+              { q: 'Is the CV readable by applicant tracking systems (ATS)?', a: 'Yes. The CV uses a single column, standard section headings and real text (no images or tables), which ATS software can read reliably.' },
+              { q: 'Can I use it in Bahasa Indonesia?', a: 'Yes. You can write your content in any language, and the CV section headings can be switched between English and Bahasa Indonesia.' },
+            ].map((item) => (
+              <details key={item.q} className="group rounded-2xl border border-black/10 bg-[#f6f6f6] p-5 open:border-violet-300">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                  {item.q}
+                  <span className="text-xl leading-none text-violet-700 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <p className="mt-3 leading-relaxed text-black/65">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         {/* Final CTA */}
-        <section className="text-center bg-gradient-to-r from-violet-100 to-fuchsia-100 rounded-3xl p-12 border border-violet-200">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to build your portfolio?</h2>
-          <p className="text-black/65 max-w-lg mx-auto mb-8">Start with a clean template, then personalize it in minutes from your dashboard.</p>
-          <Link href="/auth/register" className="inline-flex items-center gap-2 bg-violet-600 text-white font-bold px-8 py-4 rounded-full hover:bg-violet-700 transition">
+        <section className="rounded-3xl border border-violet-200 bg-gradient-to-r from-violet-100 to-fuchsia-100 p-8 text-center sm:p-12">
+          <h2 className="mb-4 text-3xl font-bold md:text-4xl">Ready to build your portfolio?</h2>
+          <p className="mx-auto mb-8 max-w-lg text-black/65">Create your page and your CV in minutes, then keep both up to date from one dashboard.</p>
+          <Link href="/auth/register" className="inline-flex items-center gap-2 rounded-full bg-violet-600 px-8 py-4 font-bold text-white transition hover:bg-violet-700">
             Start building for free
-            <ArrowIcon className="w-4 h-4" />
+            <ArrowIcon className="h-4 w-4" />
           </Link>
-          <p className="text-black/55 text-xs mt-6">No credit card • Cancel anytime • Free plan includes core features</p>
+          <p className="mt-6 text-xs text-black/55">No credit card • Free plan forever • Upgrade anytime</p>
         </section>
 
         {/* Footer */}
         <footer className="mt-20 border-t border-black/10 py-8 text-black/60">
-          <div className="grid gap-3 text-sm md:grid-cols-2 md:items-end">
-            <p>© 2026 DevFolio. All rights reserved.</p>
-            <p className="md:text-right">
-              About developer: built by the DevFolio team to help anyone publish a portfolio quickly.
-            </p>
+          <div className="grid gap-4 text-sm md:grid-cols-2 md:items-center">
+            <p>© {new Date().getFullYear()} DevFolio. All rights reserved.</p>
+            <div className="flex flex-wrap gap-5 md:justify-end">
+              <a href="#features" className="hover:text-violet-700">Features</a>
+              <a href="#pricing" className="hover:text-violet-700">Pricing</a>
+              <a href="#faq" className="hover:text-violet-700">FAQ</a>
+              <Link href="/auth/login" className="hover:text-violet-700">Sign in</Link>
+            </div>
           </div>
         </footer>
       </main>
@@ -274,20 +321,11 @@ function GiftIcon({ className }: { className?: string }) {
 function RocketIcon({ className }: { className?: string }) {
   return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2.5 2.5 0 002.5-2.5V3.935M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9a3 3 0 100 6 3 3 0 000-6z" /></svg>
 }
-function PaletteIcon({ className }: { className?: string }) {
-  return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4v-2a4 4 0 014-4h10a4 4 0 014 4v2a4 4 0 01-4 4H7zM7 7a4 4 0 114-4 4 4 0 01-4 4zM17 11a4 4 0 100-8 4 4 0 000 8z" /></svg>
-}
 function ShieldIcon({ className }: { className?: string }) {
   return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
 }
-function PhoneIcon({ className }: { className?: string }) {
-  return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-}
 function EditIcon({ className }: { className?: string }) {
   return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-}
-function SettingsIcon({ className }: { className?: string }) {
-  return <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
 }
 function QuoteIcon({ className }: { className?: string }) {
   return <svg className={className} fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" /></svg>
@@ -303,7 +341,4 @@ function TailwindIcon({ className }: { className?: string }) {
 }
 function TypeScriptIcon({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="#3178C6"><path d="M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0H1.125zm16.593 20.354c-1.35 0-2.502-.279-3.456-.837-.954-.558-1.638-1.305-2.052-2.241l2.574-1.512c.324.594.756 1.053 1.296 1.377.54.324 1.152.486 1.836.486 1.278 0 1.917-.414 1.917-1.242 0-.306-.099-.576-.297-.81-.198-.234-.522-.441-.972-.621-.45-.18-1.026-.378-1.728-.594-1.296-.414-2.232-1.017-2.808-1.809-.576-.792-.864-1.764-.864-2.916 0-1.26.432-2.313 1.296-3.159.864-.846 2.052-1.269 3.564-1.269 1.152 0 2.16.234 3.024.702.864.468 1.512 1.116 1.944 1.944l-2.484 1.512c-.27-.45-.63-.81-1.08-1.08-.45-.27-.99-.405-1.62-.405-.954 0-1.584.288-1.584.864 0 .306.108.576.324.81.216.234.558.45 1.026.648.468.198 1.08.414 1.836.648 1.296.432 2.25 1.053 2.862 1.863.612.81.918 1.827.918 3.051 0 1.296-.45 2.376-1.35 3.24-.9 1.278-2.142 1.341-3.699 1.341zm-13.734-11.43v11.16H.504V8.924h10.26v3.258H6.552v7.902h3.42V8.924h-5.988z"/></svg>
-}
-function VercelIcon({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 24 24" fill="currentColor"><path d="M24 22.525H0l12-21.05 12 21.05z"/></svg>
 }

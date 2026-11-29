@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
   bulletMark: { width: 10 },
   bulletText: { flex: 1 },
   line: { marginBottom: 2 },
+  branding: { position: 'absolute', bottom: 16, left: 42, right: 42, textAlign: 'center', fontSize: 7, color: '#999999' },
   lineLabel: { fontFamily: 'Helvetica-Bold' },
 });
 
@@ -121,6 +122,11 @@ export default function CvDocument({ cv }) {
             ))}
           </View>
         ))}
+        {cv.branding ? (
+          <Text style={styles.branding} fixed>
+            Made with DevFolio
+          </Text>
+        ) : null}
       </Page>
     </Document>
   );
