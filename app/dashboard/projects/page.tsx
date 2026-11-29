@@ -15,7 +15,7 @@ export default async function ProjectsPage() {
     .order('order_index', { ascending: true })
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl p-4 sm:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-black">Projects</h1>
         <p className="text-black/60 text-sm mt-1">Add and manage your portfolio projects</p>

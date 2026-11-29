@@ -2,12 +2,18 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
+import { formatMonth, levelLabel } from '@/lib/skills';
+import { safeHref, safeImageSrc, socialHref } from '@/lib/safeUrl';
 import {
   Globe,
   Star,
   FolderGit2,
   Calendar,
   ArrowUpRight,
+  Award,
+  Briefcase,
+  FileUser,
+  GraduationCap,
 } from 'lucide-react';
 
 interface Props {
@@ -43,7 +49,7 @@ async function getPortfolioData(username: string) {
     .single();
   if (!profile) return null;
 
-  const [{ data: projects }, { data: experiences }, { data: skills }] = await Promise.all([
+  const [{ data: projects }, { data: experiences }, { data: skills }, { data: education }, { data: certifications }] = await Promise.all([
     supabase
       .from('portfolio_items')
       .select('*')
@@ -58,7 +64,18 @@ async function getPortfolioData(username: string) {
       .from('skills')
       .select('*')
       .eq('user_id', profile.id)
-      .order('category'),
+      .order('order_index', { ascending: true })
+      .order('level', { ascending: false }),
+    supabase
+      .from('education')
+      .select('*')
+      .eq('user_id', profile.id)
+      .order('start_date', { ascending: false, nullsFirst: false }),
+    supabase
+      .from('certifications')
+      .select('*')
+      .eq('user_id', profile.id)
+      .order('issue_date', { ascending: false, nullsFirst: false }),
   ]);
 
   return {
@@ -66,18 +83,12 @@ async function getPortfolioData(username: string) {
     projects: projects ?? [],
     experiences: experiences ?? [],
     skills: skills ?? [],
+    education: education ?? [],
+    certifications: certifications ?? [],
   };
 }
 
-function formatDate(d: string | null) {
-  if (!d) return '';
-  return new Date(d).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-const LEVEL_LABELS = ['', 'Beginner', 'Basic', 'Intermediate', 'Advanced', 'Expert'];
+const year = (d: string | null) => (d ? d.slice(0, 4) : '');
 
 function groupBy<T>(arr: T[], key: keyof T) {
   return arr.reduce<Record<string, T[]>>((acc, item) => {
@@ -129,7 +140,12 @@ export default async function PublicPortfolioPage({ params }: Props) {
   const { username } = await params;
   const data = await getPortfolioData(username);
   if (!data) notFound();
-  const { profile, projects, experiences, skills } = data;
+  const { profile, projects, experiences, skills, education, certifications } = data;
+  const websiteHref = safeHref(profile.website);
+  const githubHref = socialHref(profile.github, 'https://github.com/');
+  const linkedinHref = socialHref(profile.linkedin, 'https://linkedin.com/in/');
+  const avatarSrc = safeImageSrc(profile.avatar_url);
+  const hasJourney = experiences.length > 0 || education.length > 0 || certifications.length > 0;
 
   const skillGroups = groupBy(skills, 'category');
   const featuredProj = projects.filter((p: any) => p.is_featured);
@@ -172,11 +188,19 @@ export default async function PublicPortfolioPage({ params }: Props) {
                 <a href="#skills" className="hover:text-violet-700 transition-colors">
                   Skills
                 </a>
+                {hasJourney && (
+                  <a href="#journey" className="hover:text-violet-700 transition-colors">
+                    Journey
+                  </a>
+                )}
                 {hasContactInfo && (
                   <a href="#contact" className="hover:text-violet-700 transition-colors">
                     Contact
                   </a>
                 )}
+                <a href={`/${profile.username}/cv`} className="inline-flex items-center gap-1 hover:text-violet-700 transition-colors">
+                  <FileUser className="h-3.5 w-3.5" /> CV
+                </a>
               </nav>
               <a
                 href="#work"
@@ -207,28 +231,28 @@ export default async function PublicPortfolioPage({ params }: Props) {
                   >
                     View Projects <ArrowUpRight className="h-4 w-4" />
                   </a>
-                  {profile.website && (
-                    <a href={profile.website} target="_blank" rel="noopener" className="hover:text-violet-700">
+                  {websiteHref && (
+                    <a href={websiteHref} target="_blank" rel="noopener noreferrer" className="hover:text-violet-700">
                       <Globe className="mr-1 inline h-4 w-4" />
                       Website
                     </a>
                   )}
-                  {profile.github && (
+                  {githubHref && (
                     <a
-                      href={`https://github.com/${profile.github}`}
+                      href={githubHref}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       className="hover:text-violet-700"
                     >
                       <GitHubIcon className="mr-1 inline h-4 w-4" />
                       Github
                     </a>
                   )}
-                  {profile.linkedin && (
+                  {linkedinHref && (
                     <a
-                      href={`https://linkedin.com/in/${profile.linkedin}`}
+                      href={linkedinHref}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       className="hover:text-violet-700"
                     >
                       <LinkedInIcon className="mr-1 inline h-4 w-4" />
@@ -241,9 +265,9 @@ export default async function PublicPortfolioPage({ params }: Props) {
               <div className="rounded-2xl border border-black/10 bg-white p-6">
                 <div className="mb-4 flex items-center gap-4">
                   <div className="h-16 w-16 overflow-hidden rounded-full border border-black/10 bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center text-xl font-bold">
-                    {profile.avatar_url ? (
+                    {avatarSrc ? (
                       <img
-                        src={profile.avatar_url}
+                        src={avatarSrc}
                         alt={profile.full_name ?? profile.username}
                         className="h-full w-full object-cover"
                       />
@@ -311,12 +335,12 @@ export default async function PublicPortfolioPage({ params }: Props) {
                         <div key={s.id}>
                           <div className="mb-1 flex items-center justify-between text-xs">
                             <span>{s.name}</span>
-                            <span className="text-black/50">{LEVEL_LABELS[s.level ?? 0]}</span>
+                            <span className="text-black/50">{levelLabel(s.level)}</span>
                           </div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-black/10">
                             <div
                               className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"
-                              style={{ width: `${(s.level ?? 0) * 20}%` }}
+                              style={{ width: `${Math.max(0, Math.min(100, s.level ?? 0))}%` }}
                             />
                           </div>
                         </div>
@@ -324,6 +348,98 @@ export default async function PublicPortfolioPage({ params }: Props) {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {hasJourney && (
+          <section id="journey" className="border-b border-black/10 bg-[#f4f4f4] py-12 md:py-16">
+            <div className="mx-auto max-w-[1400px] px-4 sm:px-6 md:px-10">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm uppercase tracking-[0.2em] text-black/50">Journey</h3>
+                <a
+                  href={`/${profile.username}/cv`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-black px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-black hover:text-white"
+                >
+                  <FileUser className="h-3.5 w-3.5" /> View CV
+                </a>
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {experiences.length > 0 && (
+                  <div className="rounded-2xl border border-black/10 bg-white p-5">
+                    <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] text-violet-700">
+                      <Briefcase className="h-4 w-4" /> Experience
+                    </h4>
+                    <ol className="space-y-5 border-l border-black/10 pl-4">
+                      {experiences.map((ex: any) => (
+                        <li key={ex.id} className="relative">
+                          <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-violet-600" />
+                          <p className="font-semibold">{ex.position}</p>
+                          <p className="text-sm text-black/65">
+                            {ex.company}
+                            {ex.location ? ` · ${ex.location}` : ''}
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1 text-xs text-black/50">
+                            <Calendar className="h-3 w-3" />
+                            {formatMonth(ex.start_date)} – {ex.is_current ? 'Present' : formatMonth(ex.end_date)}
+                          </p>
+                          {ex.description && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-black/60">{ex.description}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+                <div className="space-y-4">
+                  {education.length > 0 && (
+                    <div className="rounded-2xl border border-black/10 bg-white p-5">
+                      <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] text-violet-700">
+                        <GraduationCap className="h-4 w-4" /> Education
+                      </h4>
+                      <ul className="space-y-4">
+                        {education.map((edu: any) => (
+                          <li key={edu.id}>
+                            <p className="font-semibold">{edu.institution}</p>
+                            {(edu.degree || edu.field) && <p className="text-sm text-black/65">{[edu.degree, edu.field].filter(Boolean).join(', ')}</p>}
+                            <p className="mt-0.5 text-xs text-black/50">
+                              {year(edu.start_date)}
+                              {edu.start_date ? ' – ' : ''}
+                              {edu.is_current ? 'Present' : year(edu.end_date)}
+                              {edu.gpa ? ` · GPA ${edu.gpa}` : ''}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {certifications.length > 0 && (
+                    <div className="rounded-2xl border border-black/10 bg-white p-5">
+                      <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] text-violet-700">
+                        <Award className="h-4 w-4" /> Certifications
+                      </h4>
+                      <ul className="space-y-3">
+                        {certifications.map((cert: any) => (
+                          <li key={cert.id} className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="font-medium">{cert.name}</p>
+                              <p className="text-xs text-black/50">{[cert.issuer, formatMonth(cert.issue_date)].filter(Boolean).join(' · ')}</p>
+                            </div>
+                            {safeHref(cert.credential_url) && (
+                              <a
+                                href={safeHref(cert.credential_url)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-violet-700 hover:underline"
+                              >
+                                View <ArrowUpRight className="h-3 w-3" />
+                              </a>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -433,9 +549,9 @@ function ModernProjectCard({ project, featured }: { project: any; featured?: boo
   return (
     <div className="group overflow-hidden rounded-2xl border border-black/10 bg-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(0,0,0,0.12)]">
       <div className="relative aspect-[16/10] overflow-hidden bg-black/90">
-        {project.image_url ? (
+        {safeImageSrc(project.image_url) ? (
           <img
-            src={project.image_url}
+            src={safeImageSrc(project.image_url)!}
             alt={project.title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
@@ -470,21 +586,21 @@ function ModernProjectCard({ project, featured }: { project: any; featured?: boo
           </div>
         )}
         <div className="mt-4 flex gap-3">
-          {project.project_url && (
+          {safeHref(project.project_url) && (
             <a
-              href={project.project_url}
+              href={safeHref(project.project_url)!}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-violet-700 transition-all hover:gap-2"
             >
               preview <ArrowUpRight className="h-3 w-3" />
             </a>
           )}
-          {project.github_url && (
+          {safeHref(project.github_url) && (
             <a
-              href={project.github_url}
+              href={safeHref(project.github_url)!}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-black/65 transition-all hover:text-black"
             >
               source <GitHubIconSmall className="h-3 w-3" />

@@ -1,66 +1,84 @@
 'use client'
 // components/dashboard/SkillsClient.tsx
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import toast from '@/lib/toast'
+import { Zap } from 'lucide-react'
 import type { Skill } from '@/lib/types'
-import { showToast } from '@/components/ui/toast'
+import { confirmDelete, CvToggle, EmptyState, Field, FormActions, Modal, RowActions, ShowInCvCheckbox } from './fields'
+import { useSupabase } from './useCvAi'
+import { levelLabel, SKILL_CATEGORIES } from '@/lib/skills'
 
 interface Props { initialSkills: Skill[]; userId: string }
 
-const CATEGORIES = ['Frontend', 'Backend', 'Database', 'DevOps', 'Mobile', 'Design', 'Other']
-const EMPTY = { name: '', category: 'Frontend', level: 3 }
+const EMPTY = { name: '', category: 'Frontend', level: 60, icon: '', order_index: 0, show_in_cv: true }
+type Form = typeof EMPTY
 
-const LEVEL_LABELS = ['', 'Beginner', 'Basic', 'Intermediate', 'Advanced', 'Expert']
+const sortSkills = (rows: Skill[]) => [...rows].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0) || (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name))
 
 export default function SkillsClient({ initialSkills, userId }: Props) {
-  const supabase = createClient()
-  const [skills, setSkills]   = useState(initialSkills)
+  const supabase = useSupabase()
+  const [skills, setSkills] = useState(() => sortSkills(initialSkills))
   const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing]   = useState<Skill | null>(null)
-  const [form, setForm]         = useState(EMPTY)
-  const [saving, setSaving]     = useState(false)
+  const [editing, setEditing] = useState<Skill | null>(null)
+  const [form, setForm] = useState<Form>(EMPTY)
+  const [saving, setSaving] = useState(false)
+
+  const patch = (values: Partial<Form>) => setForm((prev) => ({ ...prev, ...values }))
 
   function openAdd() { setEditing(null); setForm(EMPTY); setShowForm(true) }
   function openEdit(s: Skill) {
     setEditing(s)
-    setForm({ name: s.name, category: s.category ?? 'Other', level: s.level ?? 3 })
+    setForm({ name: s.name, category: s.category ?? 'Other', level: s.level ?? 60, icon: s.icon ?? '', order_index: s.order_index ?? 0, show_in_cv: s.show_in_cv !== false })
     setShowForm(true)
   }
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setForm(prev => ({ ...prev, [e.target.name]: e.target.name === 'level' ? Number(e.target.value) : e.target.value }))
+  const close = () => setShowForm(false)
 
   async function handleSave(e: React.FormEvent) {
-    e.preventDefault(); setSaving(true)
+    e.preventDefault()
+    if (saving) return
+    setSaving(true)
     try {
-      const payload = { ...form, user_id: userId }
+      const payload = {
+        name: form.name.trim(), category: form.category, level: Math.max(0, Math.min(100, Number(form.level) || 0)),
+        icon: form.icon.trim() || null, order_index: Number(form.order_index) || 0, show_in_cv: form.show_in_cv, user_id: userId,
+      }
       if (editing) {
-        const { data } = await supabase.from('skills').update(payload).eq('id', editing.id).select().single()
-        setSkills(prev => prev.map(s => s.id === editing.id ? data : s))
-        showToast({ title: 'Diperbarui', message: 'Keahlian berhasil diperbarui.', variant: 'success' })
+        const { data, error } = await supabase.from('skills').update(payload).eq('id', editing.id).select().single()
+        if (error) throw error
+        setSkills((prev) => sortSkills(prev.map((s) => (s.id === editing.id ? data : s))))
+        toast.success('Skill updated')
       } else {
-        const { data } = await supabase.from('skills').insert(payload).select().single()
-        setSkills(prev => [...prev, data])
-        showToast({ title: 'Ditambahkan', message: 'Keahlian berhasil ditambahkan.', variant: 'success' })
+        const { data, error } = await supabase.from('skills').insert(payload).select().single()
+        if (error) throw error
+        setSkills((prev) => sortSkills([...prev, data]))
+        toast.success('Skill added')
       }
       setShowForm(false)
-    } catch (err: any) {
-      showToast({ title: 'Gagal Menyimpan', message: err.message, variant: 'error' })
-    } finally { setSaving(false) }
-  }
-
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this skill?')) return
-    try {
-      await supabase.from('skills').delete().eq('id', id)
-      setSkills(prev => prev.filter(s => s.id !== id))
-      showToast({ title: 'Dihapus', message: 'Keahlian berhasil dihapus.', variant: 'success' })
-    } catch (err: any) {
-      showToast({ title: 'Gagal Menghapus', message: err.message, variant: 'error' })
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to save skill')
+    } finally {
+      setSaving(false)
     }
   }
 
-  // Group by category
+  async function handleDelete(s: Skill) {
+    if (!confirmDelete(`"${s.name}"`)) return
+    const { error } = await supabase.from('skills').delete().eq('id', s.id)
+    if (error) return toast.error(error.message)
+    setSkills((prev) => prev.filter((item) => item.id !== s.id))
+    toast.success('Skill deleted')
+  }
+
+  async function toggleCv(s: Skill) {
+    const next = s.show_in_cv === false
+    setSkills((prev) => prev.map((item) => (item.id === s.id ? { ...item, show_in_cv: next } : item)))
+    const { error } = await supabase.from('skills').update({ show_in_cv: next }).eq('id', s.id)
+    if (error) {
+      setSkills((prev) => prev.map((item) => (item.id === s.id ? { ...item, show_in_cv: !next } : item)))
+      toast.error(error.message)
+    }
+  }
+
   const grouped = skills.reduce<Record<string, Skill[]>>((acc, s) => {
     const cat = s.category ?? 'Other'
     ;(acc[cat] = acc[cat] ?? []).push(s)
@@ -73,65 +91,56 @@ export default function SkillsClient({ initialSkills, userId }: Props) {
         <button onClick={openAdd} className="btn-primary">+ Add Skill</button>
       </div>
 
-      {/* Form modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white rounded-2xl border border-black/10 p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-black mb-4">{editing ? 'Edit Skill' : 'Add Skill'}</h2>
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Skill Name *</label>
-                <input name="name" value={form.name} onChange={handleChange} className="input-dark" required placeholder="e.g. React" />
+        <Modal title={editing ? 'Edit Skill' : 'Add Skill'} onClose={close}>
+          <form onSubmit={handleSave} className="space-y-4">
+            <Field label="Skill Name *">
+              <input value={form.name} onChange={(e) => patch({ name: e.target.value })} className="input-dark" required placeholder="e.g. React" />
+            </Field>
+            <Field label="Category">
+              <select value={form.category} onChange={(e) => patch({ category: e.target.value })} className="input-dark cursor-pointer">
+                {SKILL_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <div>
+              <div className="mb-2 flex items-center justify-between text-xs text-black/60">
+                <span>Level</span>
+                <span className="font-semibold text-violet-700">{form.level}% · {levelLabel(form.level)}</span>
               </div>
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Category</label>
-                <select name="category" value={form.category} onChange={handleChange}
-                  className="input-dark cursor-pointer">
-                  {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-black/60 mb-2">Level: <span className="text-violet-700 font-semibold">{LEVEL_LABELS[form.level]}</span></label>
-                <input name="level" type="range" min={1} max={5} value={form.level} onChange={handleChange}
-                  className="w-full accent-violet-600" />
-                <div className="flex justify-between text-xs text-black/55 mt-1">
-                  <span>Beginner</span><span>Expert</span>
-                </div>
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button type="submit" disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Save'}</button>
-                <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
+              <input type="range" min={0} max={100} step={5} value={form.level} onChange={(e) => patch({ level: Number(e.target.value) })} className="w-full accent-violet-600" aria-label="Level" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Icon (emoji, optional)">
+                <input value={form.icon} onChange={(e) => patch({ icon: e.target.value })} className="input-dark" maxLength={4} placeholder="⚛️" />
+              </Field>
+              <Field label="Display order">
+                <input type="number" value={form.order_index} onChange={(e) => patch({ order_index: Number(e.target.value) })} className="input-dark" />
+              </Field>
+            </div>
+            <ShowInCvCheckbox checked={form.show_in_cv} onChange={(show_in_cv) => patch({ show_in_cv })} />
+            <FormActions saving={saving} onCancel={close} />
+          </form>
+        </Modal>
       )}
 
       {skills.length === 0 ? (
-        <div className="card-dark text-center py-12 text-black/55">
-          <div className="text-4xl mb-3">⚡</div>
-          <p className="font-medium text-black">No skills added yet</p>
-        </div>
+        <EmptyState icon={<Zap className="h-10 w-10" />} title="No skills added yet" />
       ) : (
         <div className="space-y-6">
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category} className="card-dark">
-              <h3 className="text-sm font-bold text-black/55 uppercase tracking-wider mb-3">{category}</h3>
-              <div className="space-y-2">
-                {items.map(s => (
-                  <div key={s.id} className="flex items-center gap-3">
-                    <span className="text-sm text-black w-28 flex-shrink-0">{s.name}</span>
-                    {/* Level bar */}
-                    <div className="flex-1 flex gap-1">
-                      {[1,2,3,4,5].map(i => (
-                        <div key={i} className="flex-1 h-1.5 rounded-full transition-all"
-                          style={{ background: i <= (s.level ?? 0) ? '#7c3aed' : '#dbdbdb' }} />
-                      ))}
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-black/55">{category}</h3>
+              <div className="space-y-3">
+                {items.map((s) => (
+                  <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="w-32 flex-shrink-0 truncate text-sm text-black">{s.icon ? `${s.icon} ` : ''}{s.name}</span>
+                    <div className="h-1.5 min-w-[80px] flex-1 overflow-hidden rounded-full bg-[#e5e5e5]" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.level ?? 0} aria-label={`${s.name} level`}>
+                      <div className="h-full rounded-full bg-violet-600" style={{ width: `${s.level ?? 0}%` }} />
                     </div>
-                    <span className="text-xs text-black/55 w-20 text-right">{LEVEL_LABELS[s.level ?? 0]}</span>
-                    <div className="flex gap-1 flex-shrink-0">
-                      <button onClick={() => openEdit(s)} className="text-xs text-black/60 hover:text-black px-2 py-1 rounded border border-black/15 hover:border-black/35 transition-all">Edit</button>
-                      <button onClick={() => handleDelete(s.id)} className="text-xs text-red-400 px-2 py-1 rounded border border-red-500/20 hover:border-red-500/40 transition-all">✕</button>
+                    <span className="w-12 text-right text-xs tabular-nums text-black/55">{s.level ?? 0}%</span>
+                    <div className="flex items-center gap-1.5">
+                      <CvToggle checked={s.show_in_cv !== false} onToggle={() => toggleCv(s)} label={s.name} />
+                      <RowActions onEdit={() => openEdit(s)} onDelete={() => handleDelete(s)} label={s.name} />
                     </div>
                   </div>
                 ))}

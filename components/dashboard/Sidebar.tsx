@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { safeImageSrc } from '@/lib/safeUrl'
+import { Award, Briefcase, ExternalLink, FileUser, FolderOpen, GraduationCap, LayoutGrid, Zap } from 'lucide-react'
 
 interface Props {
   username: string
@@ -12,10 +14,13 @@ interface Props {
 }
 
 const NAV = [
-  { href: '/dashboard',             label: 'Overview',    icon: '⊞' },
-  { href: '/dashboard/projects',    label: 'Projects',    icon: '📁' },
-  { href: '/dashboard/experiences', label: 'Experience',  icon: '💼' },
-  { href: '/dashboard/skills',      label: 'Skills',      icon: '⚡' },
+  { href: '/dashboard',                label: 'Overview',       icon: LayoutGrid },
+  { href: '/dashboard/projects',       label: 'Projects',       icon: FolderOpen },
+  { href: '/dashboard/experiences',    label: 'Experience',     icon: Briefcase },
+  { href: '/dashboard/skills',         label: 'Skills',         icon: Zap },
+  { href: '/dashboard/education',      label: 'Education',      icon: GraduationCap },
+  { href: '/dashboard/certifications', label: 'Certifications', icon: Award },
+  { href: '/dashboard/cv',             label: 'CV Builder',     icon: FileUser },
 ]
 
 export default function DashboardSidebar({ username, fullName, avatarUrl }: Props) {
@@ -39,7 +44,7 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-2 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
         {NAV.map(item => {
           const active = item.href === '/dashboard'
             ? pathname === '/dashboard'
@@ -54,7 +59,7 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
                   : 'text-black/60 hover:text-black hover:bg-black/5 border-l-2 border-transparent'
                 }`}
             >
-              <span className="text-base leading-none">{item.icon}</span>
+              <item.icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
               {item.label}
             </Link>
           )
@@ -70,7 +75,7 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
                      text-black/60 hover:text-black hover:bg-black/5 transition-all"
         >
-          <span className="text-base">🔗</span>
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
           View Portfolio
         </a>
       </div>
@@ -80,8 +85,8 @@ export default function DashboardSidebar({ username, fullName, avatarUrl }: Prop
         <div className="flex items-center gap-2.5 px-2 py-2">
           {/* Avatar */}
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-xs font-bold text-white flex-shrink-0 overflow-hidden">
-            {avatarUrl
-              ? <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+            {safeImageSrc(avatarUrl)
+              ? <img src={safeImageSrc(avatarUrl)!} alt="" className="w-full h-full object-cover" />
               : (fullName?.[0] ?? username?.[0] ?? '?').toUpperCase()
             }
           </div>

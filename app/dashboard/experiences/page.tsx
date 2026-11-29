@@ -12,10 +12,10 @@ export default async function ExperiencesPage() {
     .order('start_date', { ascending: false })
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="mx-auto max-w-3xl p-4 sm:p-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-black">Experience</h1>
-        <p className="text-black/60 text-sm mt-1">Add your work and education history</p>
+        <p className="text-black/60 text-sm mt-1">Your work history</p>
       </div>
       <ExperiencesClient initialExperiences={experiences ?? []} userId={user!.id} />
     </div>

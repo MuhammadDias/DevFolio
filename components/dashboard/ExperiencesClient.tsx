@@ -1,78 +1,123 @@
 'use client'
 // components/dashboard/ExperiencesClient.tsx
-import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useMemo, useState } from 'react'
+import toast from '@/lib/toast'
+import { Briefcase, Sparkles } from 'lucide-react'
 import type { Experience } from '@/lib/types'
-import { showToast } from '@/components/ui/toast'
+import { blankToNull, splitCategories, uniqueCategories } from '@/lib/categories'
+import { aiRecord, cvTextState, experienceRequest, linesToBullets, toBulletList } from '@/lib/cv/cvAi'
+import { byRecency } from '@/lib/cv/cvModel'
+import { CategoryInput, confirmDelete, CvTextFields, CvToggle, EmptyState, Field, FormActions, Modal, RowActions, ShowInCvCheckbox } from './fields'
+import { useCvAi } from './useCvAi'
+import { formatMonth } from '@/lib/skills'
 
 interface Props { initialExperiences: Experience[]; userId: string }
 
 const EMPTY = {
-  company: '', position: '', start_date: '', end_date: '',
+  company: '', position: '', category: '', start_date: '', end_date: '',
   is_current: false, description: '', location: '',
+  show_in_cv: true, cv_bullets: '', cv_ai: null as Experience['cv_ai'],
 }
+type Form = typeof EMPTY
 
-function formatDate(d: string | null) {
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-}
+const sortRows = (rows: Experience[]) => [...rows].sort((a, b) => byRecency({ ...a, current: a.is_current }, { ...b, current: b.is_current }))
 
 export default function ExperiencesClient({ initialExperiences, userId }: Props) {
-  const supabase = createClient()
-  const [experiences, setExperiences] = useState(initialExperiences)
+  const { busy: cvAiBusy, run: runCvAi, supabase } = useCvAi(userId)
+  const [experiences, setExperiences] = useState(() => sortRows(initialExperiences))
   const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing]   = useState<Experience | null>(null)
-  const [form, setForm]         = useState(EMPTY)
-  const [saving, setSaving]     = useState(false)
+  const [editing, setEditing] = useState<Experience | null>(null)
+  const [form, setForm] = useState<Form>(EMPTY)
+  const [saving, setSaving] = useState(false)
+
+  const categoryOptions = useMemo(() => uniqueCategories(experiences), [experiences])
+  const patch = (values: Partial<Form>) => setForm((prev) => ({ ...prev, ...values }))
 
   function openAdd() { setEditing(null); setForm(EMPTY); setShowForm(true) }
   function openEdit(ex: Experience) {
     setEditing(ex)
     setForm({
-      company: ex.company, position: ex.position,
+      company: ex.company, position: ex.position, category: ex.category ?? '',
       start_date: ex.start_date ?? '', end_date: ex.end_date ?? '',
       is_current: ex.is_current, description: ex.description ?? '', location: ex.location ?? '',
+      show_in_cv: ex.show_in_cv !== false, cv_bullets: toBulletList(ex.cv_bullets).join('\n'), cv_ai: ex.cv_ai ?? null,
     })
     setShowForm(true)
   }
+  const close = () => setShowForm(false)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target
-    setForm(prev => ({ ...prev, [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value }))
+    if (type === 'checkbox') {
+      const checked = (e.target as HTMLInputElement).checked
+      patch(name === 'is_current' ? { is_current: checked, end_date: checked ? '' : form.end_date } : ({ [name]: checked } as Partial<Form>))
+    } else {
+      patch({ [name]: value } as Partial<Form>)
+    }
   }
+
+  const writeCvText = () =>
+    runCvAi(
+      'experience',
+      (context) => experienceRequest({ ...form, title: form.position, current: form.is_current }, context),
+      (result, request) => patch({ cv_bullets: result.bullets.join('\n'), cv_ai: aiRecord(request, result) })
+    )
 
   async function handleSave(e: React.FormEvent) {
-    e.preventDefault(); setSaving(true)
+    e.preventDefault()
+    if (saving) return
+    if (!form.is_current && form.start_date && form.end_date && form.end_date < form.start_date) {
+      toast.error('End date is before the start date.')
+      return
+    }
+    setSaving(true)
     try {
       const payload = {
-        ...form,
+        ...blankToNull({
+          company: form.company.trim(), position: form.position.trim(), category: form.category,
+          location: form.location.trim(), description: form.description.trim(), start_date: form.start_date,
+          end_date: form.is_current ? '' : form.end_date,
+        }),
         user_id: userId,
-        end_date: form.is_current ? null : form.end_date || null,
-        start_date: form.start_date || null,
+        is_current: form.is_current,
+        show_in_cv: form.show_in_cv,
+        cv_bullets: linesToBullets(form.cv_bullets),
+        cv_ai: form.cv_ai,
       }
       if (editing) {
-        const { data } = await supabase.from('experiences').update(payload).eq('id', editing.id).select().single()
-        setExperiences(prev => prev.map(ex => ex.id === editing.id ? data : ex))
-        showToast({ title: 'Diperbarui', message: 'Pengalaman berhasil diperbarui.', variant: 'success' })
+        const { data, error } = await supabase.from('experiences').update(payload).eq('id', editing.id).select().single()
+        if (error) throw error
+        setExperiences((prev) => sortRows(prev.map((ex) => (ex.id === editing.id ? data : ex))))
+        toast.success('Experience updated')
       } else {
-        const { data } = await supabase.from('experiences').insert(payload).select().single()
-        setExperiences(prev => [data, ...prev])
-        showToast({ title: 'Ditambahkan', message: 'Pengalaman berhasil ditambahkan.', variant: 'success' })
+        const { data, error } = await supabase.from('experiences').insert(payload).select().single()
+        if (error) throw error
+        setExperiences((prev) => sortRows([data, ...prev]))
+        toast.success('Experience added')
       }
       setShowForm(false)
-    } catch (err: any) {
-      showToast({ title: 'Gagal Menyimpan', message: err.message ?? 'Terjadi kesalahan.', variant: 'error' })
-    } finally { setSaving(false) }
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to save experience')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this experience?')) return
-    try {
-      await supabase.from('experiences').delete().eq('id', id)
-      setExperiences(prev => prev.filter(ex => ex.id !== id))
-      showToast({ title: 'Dihapus', message: 'Pengalaman berhasil dihapus.', variant: 'success' })
-    } catch (err: any) {
-      showToast({ title: 'Gagal Menghapus', message: err.message, variant: 'error' })
+  async function handleDelete(ex: Experience) {
+    if (!confirmDelete(`"${ex.position}" at ${ex.company}`)) return
+    const { error } = await supabase.from('experiences').delete().eq('id', ex.id)
+    if (error) return toast.error(error.message)
+    setExperiences((prev) => prev.filter((item) => item.id !== ex.id))
+    toast.success('Experience deleted')
+  }
+
+  async function toggleCv(ex: Experience) {
+    const next = ex.show_in_cv === false
+    setExperiences((prev) => prev.map((item) => (item.id === ex.id ? { ...item, show_in_cv: next } : item)))
+    const { error } = await supabase.from('experiences').update({ show_in_cv: next }).eq('id', ex.id)
+    if (error) {
+      setExperiences((prev) => prev.map((item) => (item.id === ex.id ? { ...item, show_in_cv: !next } : item)))
+      toast.error(error.message)
     }
   }
 
@@ -83,78 +128,84 @@ export default function ExperiencesClient({ initialExperiences, userId }: Props)
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white rounded-2xl border border-black/10 p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-black mb-4">{editing ? 'Edit Experience' : 'Add Experience'}</h2>
-            <form onSubmit={handleSave} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-black/60 mb-1">Company *</label>
-                  <input name="company" value={form.company} onChange={handleChange} className="input-dark" required />
-                </div>
-                <div>
-                  <label className="block text-xs text-black/60 mb-1">Position *</label>
-                  <input name="position" value={form.position} onChange={handleChange} className="input-dark" required />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Location</label>
-                <input name="location" value={form.location} onChange={handleChange} className="input-dark" placeholder="City, Country / Remote" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-black/60 mb-1">Start Date</label>
-                  <input name="start_date" type="date" value={form.start_date} onChange={handleChange} className="input-dark" />
-                </div>
-                <div>
-                  <label className="block text-xs text-black/60 mb-1">End Date</label>
-                  <input name="end_date" type="date" value={form.end_date} onChange={handleChange}
-                    className="input-dark" disabled={form.is_current} />
-                </div>
-              </div>
-              <label className="flex items-center gap-2 text-sm text-black/60 cursor-pointer">
-                <input type="checkbox" name="is_current" checked={form.is_current} onChange={handleChange} className="accent-violet-600" />
-                Currently working here
-              </label>
-              <div>
-                <label className="block text-xs text-black/60 mb-1">Description</label>
-                <textarea name="description" value={form.description} onChange={handleChange}
-                  className="input-dark resize-none" rows={4}
-                  placeholder="Describe your responsibilities and achievements…" />
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button type="submit" disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Save'}</button>
-                <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <Modal title={editing ? 'Edit Experience' : 'Add Experience'} onClose={close} wide>
+          <form onSubmit={handleSave} className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Position *">
+                <input name="position" value={form.position} onChange={handleChange} className="input-dark" required />
+              </Field>
+              <Field label="Company *">
+                <input name="company" value={form.company} onChange={handleChange} className="input-dark" required />
+              </Field>
+            </div>
+            <Field label="Categories">
+              <CategoryInput value={form.category} onChange={(category) => patch({ category })} options={categoryOptions} placeholder="e.g. Frontend, Internship, press Enter" />
+            </Field>
+            <Field label="Location">
+              <input name="location" value={form.location} onChange={handleChange} className="input-dark" placeholder="City, Country / Remote" />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Start Date">
+                <input name="start_date" type="date" value={form.start_date} onChange={handleChange} className="input-dark" />
+              </Field>
+              <Field label="End Date">
+                <input name="end_date" type="date" value={form.end_date} min={form.start_date || undefined} onChange={handleChange} className="input-dark disabled:opacity-50" disabled={form.is_current} />
+              </Field>
+            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-black/65">
+              <input type="checkbox" name="is_current" checked={form.is_current} onChange={handleChange} className="accent-violet-600" />
+              I currently work here
+            </label>
+            <Field label="Description" hint="One achievement per line becomes a bullet point in the CV.">
+              <textarea name="description" value={form.description} onChange={handleChange} className="input-dark resize-y" rows={4} placeholder="Describe your responsibilities and achievements…" />
+            </Field>
+            <ShowInCvCheckbox checked={form.show_in_cv} onChange={(show_in_cv) => patch({ show_in_cv })} />
+            {form.show_in_cv && (
+              <CvTextFields
+                bullets={form.cv_bullets}
+                onChange={patch}
+                onGenerate={writeCvText}
+                generating={cvAiBusy === 'experience'}
+                canGenerate={Boolean(form.position.trim() || form.description.trim())}
+                state={cvTextState({ cv_bullets: linesToBullets(form.cv_bullets), cv_ai: form.cv_ai })}
+              />
+            )}
+            <FormActions saving={saving} onCancel={close} />
+          </form>
+        </Modal>
       )}
 
       {experiences.length === 0 ? (
-        <div className="card-dark text-center py-12 text-black/60">
-          <div className="text-4xl mb-3">💼</div>
-          <p className="font-medium text-black">No experience added yet</p>
-        </div>
+        <EmptyState icon={<Briefcase className="h-10 w-10" />} title="No experience added yet" />
       ) : (
         <div className="space-y-3">
-          {experiences.map(ex => (
+          {experiences.map((ex) => (
             <div key={ex.id} className="card-dark">
-              <div className="flex justify-between items-start">
-                <div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
                   <h3 className="font-bold text-black">{ex.position}</h3>
-                  <p className="text-violet-700 text-sm font-medium">{ex.company}</p>
-                  {ex.location && <p className="text-xs text-black/55 mt-0.5">{ex.location}</p>}
-                  <p className="text-xs text-black/55 mt-1">
-                    {formatDate(ex.start_date)} – {ex.is_current ? 'Present' : formatDate(ex.end_date)}
+                  <p className="text-sm font-medium text-violet-700">{ex.company}</p>
+                  {ex.location && <p className="mt-0.5 text-xs text-black/55">{ex.location}</p>}
+                  <p className="mt-1 text-xs text-black/55">
+                    {formatMonth(ex.start_date)} – {ex.is_current ? 'Present' : formatMonth(ex.end_date)}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={() => openEdit(ex)} className="text-xs text-black/60 hover:text-black px-2 py-1 rounded border border-black/15 hover:border-black/35 transition-all">Edit</button>
-                  <button onClick={() => handleDelete(ex.id)} className="text-xs text-red-400 px-2 py-1 rounded border border-red-500/20 hover:border-red-500/40 transition-all">Delete</button>
+                <div className="flex flex-shrink-0 items-center gap-1.5">
+                  <CvToggle checked={ex.show_in_cv !== false} onToggle={() => toggleCv(ex)} label={ex.position} />
+                  <RowActions onEdit={() => openEdit(ex)} onDelete={() => handleDelete(ex)} label={ex.position} />
                 </div>
               </div>
-              {ex.description && <p className="text-sm text-black/55 mt-2 leading-relaxed">{ex.description}</p>}
+              {(splitCategories(ex.category).length > 0 || toBulletList(ex.cv_bullets).length > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {splitCategories(ex.category).map((c) => (
+                    <span key={c} className="rounded-full bg-black px-2 py-0.5 text-[11px] font-semibold text-white">{c}</span>
+                  ))}
+                  {toBulletList(ex.cv_bullets).length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700"><Sparkles className="h-3 w-3" /> CV text</span>
+                  )}
+                </div>
+              )}
+              {ex.description && <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-black/55">{ex.description}</p>}
             </div>
           ))}
         </div>

@@ -8,13 +8,15 @@
 
 Project ini menggunakan teknologi modern (Bleeding Edge) untuk performa dan skalabilitas:
 
-- **Framework**: [Next.js 15+](https://nextjs.org/) (App Router)
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
 - **Bahasa**: [TypeScript](https://www.typescriptlang.org/)
 - **Database & Auth**: [Supabase](https://supabase.com/) (PostgreSQL + GoTrue)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 - **Icons**: [Lucide React](https://lucide.dev/)
 - **Animations**: [Tailwind CSS Animate](https://github.com/jamiebuilds/tailwindcss-animate)
-- **Deployment**: [Vercel](https://vercel.com/)
+- **PDF**: [@react-pdf/renderer](https://react-pdf.org/) (CV, dirender di browser)
+- **AI**: [OpenRouter](https://openrouter.ai/) (atau server OpenAI-compatible lain) lewat API route Next.js
+- **Deployment**: Self-hosted (Node.js + PM2)
 
 ---
 
@@ -38,26 +40,32 @@ portfolio-platform/
 │   │   ├── login/          # Halaman Login
 │   │   ├── register/       # Halaman Pendaftaran
 │   │   └── callback/       # OAuth Callback handler
+│   ├── api/ai/             # AI: deskripsi dari GitHub & teks CV
 │   ├── dashboard/          # Area Admin (Private)
 │   │   ├── projects/       # Kelola Project
 │   │   ├── experiences/    # Kelola Pengalaman Kerja
 │   │   ├── skills/         # Kelola Tech Stack
+│   │   ├── education/      # Kelola Pendidikan
+│   │   ├── certifications/ # Kelola Sertifikasi
+│   │   ├── cv/             # CV Builder (detail, varian, preview)
 │   │   └── layout.tsx      # Sidebar & Shell Dashboard
 │   ├── [username]/         # Dynamic Route Halaman Portfolio Publik
+│   │   └── cv/             # CV publik + download PDF
 │   ├── globals.css         # Custom CSS & Tailwind base
 │   └── layout.tsx          # Root Layout (Fonts, Metadata)
 ├── components/             # Reusable UI Components
 │   ├── dashboard/          # Komponen khusus Admin (Sidebar, Form, dll)
 │   └── ui/                 # Komponen UI dasar (Buttons, Inputs, Cards)
 ├── lib/                    # Utilitas & Konfigurasi Library
+│   ├── ai/                 # Pemanggilan AI (server only)
+│   ├── cv/                 # Model CV, quality checks, PDF, helper AI
 │   ├── supabase/           # Client & Server-side Supabase setup
 │   └── types.ts            # TypeScript Definitions / Interfaces
 ├── public/                 # Static Assets (Images, Icons, Fonts)
 ├── supabase/               # Konfigurasi Database (Migrations, Seed)
 ├── .env.local.example      # Template Environment Variables
 ├── next.config.js          # Konfigurasi Next.js
-├── tailwind.config.ts      # Konfigurasi Desain & Tema
-└── vercel.json             # Konfigurasi Deployment Vercel
+└── tailwind.config.ts      # Konfigurasi Desain & Tema
 ```
 
 ---
@@ -70,15 +78,25 @@ portfolio-platform/
 - Proteksi route (Dashboard hanya untuk user yang login).
 
 ### 2. Dashboard Management
-- **Profile Editor**: Ubah nama, bio, website, sosial media, hingga koordinat Map.
-- **Project Manager**: Tambah, edit, dan hapus project dengan dukungan gambar dan link.
-- **Skill Tracker**: Kelola keahlian dengan level (Beginner - Expert).
+- **Profile Editor**: Ubah nama, bio, website, sosial media, koordinat Map, dan upload foto profil.
+- **Project Manager**: Upload thumbnail, kategori (chip + filter), tech stack, featured, serta **generate deskripsi dengan AI dari README GitHub**.
+- **Experience, Education & Certifications**: Riwayat kerja (dengan kategori), pendidikan (IPK, masih kuliah), dan sertifikat (credential URL).
+- **Skill Tracker**: Level 0–100 dengan slider, icon, dan urutan tampil.
+- **Toggle "In CV"**: Pilih item mana yang masuk ke CV langsung dari daftar.
 - **Collapsible Sidebar**: Sidebar yang bisa dibuka-tutup untuk kenyamanan kerja (Desktop & Mobile).
 
-### 3. Public Portfolio
+### 3. CV Builder (ATS-friendly)
+- CV satu kolom yang dibangun otomatis dari data portfolio, bisa diunduh sebagai PDF (teks bisa diseleksi).
+- Detail khusus CV: headline, target role, ringkasan, bahasa yang dikuasai, judul section EN/ID, urutan pendidikan, sembunyikan nomor HP di CV publik.
+- **AI menulis teks CV**: ringkasan dan bullet per project/experience, atau sekaligus semuanya (item yang diedit manual tidak pernah ditimpa, item yang tidak berubah dilewati).
+- **Varian CV**: satu CV per jenis pekerjaan (`/username/cv?v=developer`) dengan pilihan project/experience sendiri.
+- **Preview & quality checks**: jumlah halaman, kata klise, link sementara (ngrok/trycloudflare), tool yang tidak ada di data, bullet yang mirip, serta saran skill dari tech stack.
+
+### 4. Public Portfolio
 - URL unik untuk setiap pengguna: `devfolio.app/username`.
 - Desain minimalis, elegan, dan responsif (Mobile Friendly).
 - Integrasi Google Maps dinamis berdasarkan koordinat profil.
+- Section Journey (pengalaman, pendidikan, sertifikasi) dan link ke CV publik `devfolio.app/username/cv`.
 
 ---
 
@@ -93,11 +111,28 @@ portfolio-platform/
     npm install
     ```
 3.  **Setup Environment Variables**:
-    Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda.
-4.  **Run development server**:
+    Salin `.env.local.example` menjadi `.env.local` dan isi kredensial Supabase Anda. Isi `OPENROUTER_API_KEY` untuk mengaktifkan fitur AI (opsional).
+4.  **Jalankan migration database** (Supabase Dashboard → SQL Editor), berurutan:
+    `supabase/migrations/001_initial.sql`, `002_profiles_contact_and_map.sql`, `003_admin_features.sql`, `004_security_hardening.sql`.
+    Migration 003 membuat tabel education, certifications, CV, bucket storage `portfolio`, dan mengonversi level skill lama (1–5) ke 0–100.
+5.  **Run development server**:
     ```bash
     npm run dev
     ```
+
+---
+
+## 🔐 Keamanan
+
+- **Akses data**: Row Level Security di semua tabel (baca publik, tulis hanya pemilik); file upload hanya ke folder `<user_id>/` di bucket `portfolio`.
+- **Link buatan user** hanya dirender jika `http(s)` (`lib/safeUrl.ts`), dan database menolak skema `javascript:`/`data:` (migration 004).
+- **Redirect** setelah login/OAuth hanya ke path internal (`safeRedirectPath`).
+- **API AI**: wajib login, cek Origin, batas ukuran body, rate limit per user/IP (`AI_RATE_LIMIT_PER_HOUR`, in-memory untuk satu proses PM2).
+- **Header**: CSP (frame-ancestors, object-src, base-uri, form-action), X-Frame-Options, nosniff, HSTS, Referrer-Policy, Permissions-Policy.
+- **Session**: cookie Supabase `SameSite=Lax`, `Secure` otomatis di HTTPS.
+- **Test**: `npm test` (helper keamanan). Jalankan `npm audit` secara berkala.
+
+Pengaturan yang harus dilakukan di Supabase Dashboard (bukan di kode): rate limit & CAPTCHA Auth, panjang minimal password (≥ 8), dan Site URL/Redirect URLs ke domain sendiri.
 
 ---
 

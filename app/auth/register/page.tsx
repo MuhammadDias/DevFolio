@@ -112,7 +112,7 @@ export default function RegisterPage() {
 
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${location.origin}/auth/callback?next=/dashboard?welcome=1` },
+      options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent('/dashboard?welcome=1')}` },
     })
     if (oauthError) {
       showToast({ title: 'Login Gagal', message: oauthError.message, variant: 'error' })
