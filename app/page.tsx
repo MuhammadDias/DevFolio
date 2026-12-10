@@ -8,7 +8,14 @@ import { cn } from '@/lib/utils'
 import { TestimonialsVariant } from '@/components/demo/animated-cards-stack-demo'
 import PlanCards from '@/components/pricing/PlanCards'
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
+  // Supabase falls back to the Site URL ("/?code=...") when the callback URL is not in
+  // its Redirect URLs list. Finish the sign-in instead of showing the landing page.
+  const { code } = await searchParams
+  if (typeof code === 'string' && /^[A-Za-z0-9-]{8,128}$/.test(code)) {
+    redirect(`/auth/callback?code=${encodeURIComponent(code)}&next=${encodeURIComponent('/dashboard')}`)
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (user) redirect('/dashboard')
