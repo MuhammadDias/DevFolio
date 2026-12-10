@@ -1,10 +1,11 @@
 // app/auth/callback/route.ts
 import { createClient } from '@/lib/supabase/server'
 import { safeRedirectPath } from '@/lib/safeUrl'
-import { NextRequest, NextResponse } from 'next/server'
+import { relativeRedirect } from '@/lib/relativeRedirect'
+import { NextRequest } from 'next/server'
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
+  const { searchParams } = request.nextUrl
   const code = searchParams.get('code')
   // Only same-site paths: "?next=@evil.com" or "//evil.com" must not become an open redirect.
   const next = safeRedirectPath(searchParams.get('next'))
@@ -13,9 +14,10 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
-      return NextResponse.redirect(new URL(next, request.url))
+      // Relative redirect: stays on the public domain even behind a tunnel (see lib/relativeRedirect).
+      return relativeRedirect(next)
     }
   }
 
-  return NextResponse.redirect(new URL('/auth/login?error=oauth_failed', request.url))
+  return relativeRedirect('/auth/login?error=oauth_failed')
 }

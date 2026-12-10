@@ -1,6 +1,7 @@
 // proxy.ts (Next.js 16 middleware)
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { publicRedirect } from '@/lib/relativeRedirect'
 
 const PROTECTED_ROUTES = ['/dashboard']
 const AUTH_ROUTES     = ['/auth/login', '/auth/register']
@@ -38,18 +39,14 @@ export async function proxy(request: NextRequest) {
   // Redirect unauthenticated users away from protected routes
   const isProtected = PROTECTED_ROUTES.some(r => pathname.startsWith(r))
   if (isProtected && !user) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/auth/login'
-    url.searchParams.set('redirectTo', pathname)
-    return NextResponse.redirect(url)
+    const params = new URLSearchParams({ redirectTo: pathname })
+    return publicRedirect(request, `/auth/login?${params}`, { cookiesFrom: supabaseResponse })
   }
 
   // Redirect authenticated users away from auth pages
   const isAuthPage = AUTH_ROUTES.some(r => pathname.startsWith(r))
   if (isAuthPage && user) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
-    return NextResponse.redirect(url)
+    return publicRedirect(request, '/dashboard', { cookiesFrom: supabaseResponse })
   }
 
   return supabaseResponse
